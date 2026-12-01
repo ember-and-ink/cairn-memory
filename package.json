@@ -9,10 +9,10 @@
     "@go-task/cli": "^3.54.0",
     "@j178/prek": "^0.5.11",
     "jscpd": "^5.4.3",
-    "oxfmt": "^0.79.0",
-    "oxlint": "^1.94.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "typescript": "~7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   },
   "overrides": {
     "get-uri": "8.0.2"
