@@ -9,12 +9,13 @@
  * Handlers never throw. A diagnostic that breaks a generation is worse than no
  * diagnostic (CLAUDE.md §4.17).
  */
+import { blockMissing, blockMissingMessage } from "./block-guard.js";
 import { buildInventory, summarizeInventory } from "./inventory.js";
 import { assessOrdering } from "./lorebook.js";
 import { attributeOffset, locateInjections } from "./locate.js";
 import { comparePrompts, flattenPrompt } from "../util/prefix.js";
 import { countTokens } from "../util/tokens.js";
-import { debug, warn } from "../util/log.js";
+import { alarm, debug, warn } from "../util/log.js";
 import { round1 } from "../util/values.js";
 
 const DEFAULT_HISTORY = 20;
@@ -32,7 +33,8 @@ const DEFAULT_HISTORY = 20;
  *           holding?: () => (number|null), trimmed?: () => (object|null),
  *           memory?: (turn: {promptTokens: number}) =>
  *             Record<string, any>|null|Promise<Record<string, any>|null>,
- *           summaries?: () => (object|null), state?: () => (object|null)}} [options]
+ *           summaries?: () => (object|null), state?: () => (object|null),
+ *           expected?: () => ({blanked: number}|null)}} [options]
  *        `holding` reports how many World Info entries the holder is keeping in,
  *        so a logged run says whether the fix was on (docs/decisions.md D-0024).
  *        `trimmed` is the last rebuild's re-evaluation of that set, null between
@@ -43,10 +45,21 @@ const DEFAULT_HISTORY = 20;
  *        `summaries` is the summarizer's status as the prompt goes out, which is how
  *        a log says whether a summary request overlapped a generation.
  *        `state` is the world state the interceptor placed this turn.
+ *        `expected` takes the block this generation parked, once; the guard checks
+ *        the finished prompt still carries it (prompt/block-guard.js).
  */
 export function createObserver(
   getContext,
-  { limit = DEFAULT_HISTORY, onSnapshot, holding, trimmed, memory, summaries, state } = {},
+  {
+    limit = DEFAULT_HISTORY,
+    onSnapshot,
+    holding,
+    trimmed,
+    memory,
+    summaries,
+    state,
+    expected,
+  } = {},
 ) {
   /**
    * Previous flattened prompt per API path — the baseline the meter compares
@@ -62,8 +75,13 @@ export function createObserver(
 
   const snapshots = [];
   let running = false;
+  /** The missing-block alarm has gone off in this chat; it stays until dismissed, so once is enough. */
+  let alarmed = false;
 
   async function record(api, prompt) {
+    // Taken first, so a failure below cannot leave it for the next prompt, which may be
+    // someone else's raw call that was never meant to carry the block.
+    const parked = read(expected, "the parked memory block");
     // Re-read every turn. See the note on getContext above.
     const context = getContext();
 
@@ -76,6 +94,11 @@ export function createObserver(
     // Where each block sits, so the divergence index has a name rather than
     // being an offset someone has to go and look up by hand.
     const inventory = locateInjections(flat, counted, textsOf(extensionPrompts));
+    const missing = blockMissing(parked, inventory);
+    if (missing && !alarmed) {
+      alarmed = true;
+      alarm(blockMissingMessage(parked?.blanked ?? 0));
+    }
     const promptTokens = await countTokens(context, flat);
     const maxContext = Number(context.maxContext) || 0;
 
@@ -89,6 +112,8 @@ export function createObserver(
       stability,
       divergenceIn: attributeOffset(stability.divergence?.index, inventory),
       inventory,
+      // Null unless this generation's block was parked and is not in the prompt (D-0111).
+      blockMissing: missing ? { blanked: parked?.blanked ?? 0 } : null,
       summary: summarizeInventory(inventory),
       worldInfo: pendingWorldInfo,
       worldInfoOrdering: assessOrdering(pendingWorldInfo),
@@ -209,6 +234,7 @@ export function createObserver(
     resetBaseline() {
       previousPrompts.clear();
       pendingWorldInfo = [];
+      alarmed = false;
     },
 
     get running() {

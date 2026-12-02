@@ -390,3 +390,38 @@ describe("where the cap came from", () => {
     expect(html).toContain("less than 10% of the prompt");
   });
 });
+
+describe("the block on chat completion (docs/decisions.md D-0111)", () => {
+  const inventoryEntry = (depth) => ({
+    key: "cairn_memory",
+    label: "Cairn",
+    positionName: "in-chat",
+    position: 1,
+    depth,
+    tokens: 2_400,
+  });
+
+  it("calls the deepest in-chat depth the top of the history, not a number", () => {
+    const html = renderSnapshot(snapshot({ inventory: [inventoryEntry(10000)] }));
+
+    expect(html).toContain("<td>top</td>");
+    expect(html).not.toContain("10000");
+  });
+
+  it("keeps an ordinary depth as a number", () => {
+    expect(renderSnapshot(snapshot({ inventory: [inventoryEntry(1)] }))).toContain("<td>1</td>");
+  });
+
+  it("warns every turn the block did not reach the prompt", () => {
+    const html = renderSnapshot(snapshot({ blockMissing: { blanked: 12 } }));
+
+    expect(html).toContain("memory block is not in this prompt");
+    expect(html).toContain("12 messages");
+  });
+
+  it("says nothing when the block arrived", () => {
+    expect(renderSnapshot(snapshot({ blockMissing: null }))).not.toContain(
+      "memory block is not in this prompt",
+    );
+  });
+});

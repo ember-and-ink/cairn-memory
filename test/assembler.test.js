@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   BLOCK_PLACEMENT,
   BLOCK_RENDERING,
+  CHAT_BLOCK_PLACEMENT,
+  MAX_INJECTION_DEPTH,
   blockChars,
+  blockPlacement,
   createAssembler,
   renderBlock,
 } from "../src/prompt/assembler.js";
@@ -389,6 +392,61 @@ describe("the block is Cairn's own, not a mirror of qvink", () => {
     context.setExtensionPrompt("cairn_memory", "block", position, depth, scan, role);
 
     expect(position).toBe(extension_prompt_types.IN_PROMPT);
+    expect(collectedKeys(context.extensionPrompts)).toEqual(["cairn_memory"]);
+  });
+});
+
+/**
+ * Where the block goes on each API (docs/decisions.md D-0111). On chat completion ST sends
+ * every BEFORE_PROMPT and IN_PROMPT extension prompt into the Main Prompt — the filter at
+ * public/scripts/openai.js:1454, then `injectToMain` at :1304-1307 — so the block must
+ * never carry either there.
+ */
+describe("placing the block on each API", () => {
+  it("keeps text completion at the story string's anchor", () => {
+    expect(blockPlacement("textgenerationwebui")).toEqual(BLOCK_PLACEMENT);
+    expect(blockPlacement("kobold")).toEqual(BLOCK_PLACEMENT);
+    expect(blockPlacement(undefined)).toEqual(BLOCK_PLACEMENT);
+  });
+
+  it("never lands in the Main Prompt on chat completion", () => {
+    const { position } = blockPlacement("openai");
+
+    expect([extension_prompt_types.BEFORE_PROMPT, extension_prompt_types.IN_PROMPT]).not.toContain(
+      position,
+    );
+    expect(position).toBe(extension_prompt_types.IN_CHAT);
+  });
+
+  it("sits at the top of Chat History, deeper than any chat can be", () => {
+    // ST splices an in-chat prompt past the oldest message when its depth exceeds the
+    // history (openai.js:867-868), and will not place one deeper than this (script.js:500).
+    expect(CHAT_BLOCK_PLACEMENT).toEqual({
+      position: extension_prompt_types.IN_CHAT,
+      depth: MAX_INJECTION_DEPTH,
+      role: 0,
+      scan: false,
+    });
+    expect(MAX_INJECTION_DEPTH).toBe(10000);
+  });
+
+  it("plans chat completion's placement from the API in use this turn", async () => {
+    const run = handedOver(harness());
+    run.context.mainApi = "openai";
+    const onChat = await run.write();
+    run.context.mainApi = "textgenerationwebui";
+    const onText = await run.write();
+
+    expect(onChat.writing).toBe(true);
+    expect(onChat.placement).toEqual(CHAT_BLOCK_PLACEMENT);
+    expect(onText.placement).toEqual(BLOCK_PLACEMENT);
+  });
+
+  it("is still collected by ST on chat completion", () => {
+    const context = createContext({ chat: [] });
+    const { position, depth, scan, role } = CHAT_BLOCK_PLACEMENT;
+    context.setExtensionPrompt("cairn_memory", "block", position, depth, scan, role);
+
     expect(collectedKeys(context.extensionPrompts)).toEqual(["cairn_memory"]);
   });
 });

@@ -13,7 +13,7 @@ edit — do not quietly work around it.**
 | Repo           | `cairn-memory` — deliberately **no** `SillyTavern-` prefix                  |
 | Extension name | **Cairn-Memory** — `display_name: "Cairn-Memory"`                           |
 | Slug           | `cairn` — CSS prefix, settings key, log namespace, `message.extra` key      |
-| Target ST      | **1.19.0** (`06bde939f`), local checkout `~/workspaces/SillyTavern`         |
+| Target ST      | **1.19.1** (`82b64a45c`), local checkout `~/workspaces/SillyTavern`         |
 | Style          | raw browser ES modules, **no build step**; `manifest.json` lists what loads |
 | Scope          | single-character chats only (`DESIGN.md` §3.5)                              |
 

@@ -73,11 +73,35 @@ export const CANON_RENDERING = Object.freeze({
 });
 
 /**
- * Where it goes: qvink's default placement (its index.js:153-156), `IN_PROMPT`
- * after the story string (public/script.js:486) with the system role.
- * `setExtensionPrompt`'s arguments (public/script.js:8926).
+ * Where it goes on text completion: qvink's default placement (its index.js:153-156),
+ * `IN_PROMPT`, which is the story string's `{{anchorAfter}}` (public/script.js:4701), with
+ * the system role. `setExtensionPrompt`'s arguments (public/script.js:8926).
  */
 export const BLOCK_PLACEMENT = Object.freeze({ position: 0, depth: 2, role: 0, scan: false });
+
+/** public/script.js:500 — the deepest in-chat injection ST will place. */
+export const MAX_INJECTION_DEPTH = 10000;
+
+/**
+ * Where it goes on chat completion (docs/decisions.md D-0111). There `IN_PROMPT` can only go
+ * inside the Main Prompt (public/scripts/openai.js:1265, :1304-1307), so the block goes in
+ * the chat at a depth past the oldest message instead, which ST puts at the top of Chat
+ * History (:867-868).
+ */
+export const CHAT_BLOCK_PLACEMENT = Object.freeze({
+  position: 1,
+  depth: MAX_INJECTION_DEPTH,
+  role: 0,
+  scan: false,
+});
+
+/**
+ * @param {string|undefined} mainApi `getContext().mainApi`; `"openai"` is every chat completion source.
+ * @returns {{position: number, depth: number, role: number, scan: boolean}}
+ */
+export function blockPlacement(mainApi) {
+  return mainApi === "openai" ? CHAT_BLOCK_PLACEMENT : BLOCK_PLACEMENT;
+}
 
 /**
  * Render the block, the way qvink renders it (its index.js:3963-3974):
@@ -621,7 +645,7 @@ export function createAssembler(
       report: latest,
       text,
       blank: covered.map((scene) => scene.index),
-      placement: BLOCK_PLACEMENT,
+      placement: blockPlacement(context.mainApi),
       writing: gate.writing,
     };
   }

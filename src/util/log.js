@@ -69,6 +69,20 @@ export function toast(message) {
   if (typeof toastr !== "undefined") toastr.warning(message, DISPLAY_NAME);
 }
 
+/**
+ * An error that stays until the user dismisses it, for a failure that breaks Cairn rather
+ * than degrading it. The caller decides how often. ST's own sticky toast is the precedent
+ * (public/script.js:700).
+ *
+ * @param {string} message
+ */
+export function alarm(message) {
+  error(message);
+  if (typeof toastr !== "undefined") {
+    toastr.error(message, DISPLAY_NAME, { timeOut: 0, extendedTimeOut: 0, closeButton: true });
+  }
+}
+
 /** Test seam: a new session starts quiet again. */
 export function resetToasts() {
   toasted.clear();

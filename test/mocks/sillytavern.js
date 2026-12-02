@@ -2,7 +2,7 @@
  * SillyTavern mock.
  *
  * Mirrors the real shapes rather than inventing convenient ones (CLAUDE.md §3.11).
- * Every field below is cited against the pinned checkout — ST 1.19.0 (06bde939f).
+ * Every field below is cited against the pinned checkout — ST 1.19.1 (82b64a45c).
  * When ST moves, `task verify-st` tells us, and this file is updated with it.
  */
 

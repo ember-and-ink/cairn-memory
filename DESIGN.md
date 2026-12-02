@@ -222,7 +222,9 @@ about 1.6 points of prefix stability, measured (`docs/decisions.md` D-0042, D-00
 
 In ST terms this maps directly onto injection depth: stable content high/early via
 `extension_prompt_types.IN_PROMPT`, volatile content late via `IN_CHAT` at low depth. Per-turn
-retrieval is only affordable _at all_ because it sits at depth 0.
+retrieval is only affordable _at all_ because it sits at depth 0. On chat completion `IN_PROMPT`
+means inside the user's Main Prompt, so there the memory block goes `IN_CHAT` at the deepest
+depth instead: the top of Chat History, still above the growing tail (`docs/decisions.md` D-0111).
 
 The extension assembles all of this as **one ordered plan** and is the only writer. Verified at
 `CHAT_COMPLETION_PROMPT_READY` before the request leaves.

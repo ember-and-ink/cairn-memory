@@ -462,11 +462,27 @@ With Qvink Memory the two switches are **Memory position → Macro Only** (for b
 short- and long-term) and **Exclude messages after threshold → off**.
 
 The block is Cairn's own and reads nothing from Qvink's settings. It uses Qvink's
-default template and `\n* ` separator, and goes after the story string with the
-system role, where Qvink puts it by default. A chat handed over from a Qvink on its
-default template keeps its block byte for byte. Messages whose summaries the block
-carries stop being sent, using SillyTavern's own ignore flag; the chat on screen
-and on disk is untouched.
+default template and `\n* ` separator, with the system role. A chat handed over from a
+Qvink on its default template keeps its block byte for byte. Messages whose summaries
+the block carries stop being sent, using SillyTavern's own ignore flag; the chat on
+screen and on disk is untouched.
+
+Where the block goes depends on the API:
+
+- **Text completion:** after the story string, at its `{{anchorAfter}}`, where Qvink
+  puts it by default. That is after the system prompt, card and persona, and before
+  the examples and the chat.
+- **Chat completion:** at the top of Chat History, just below `[Start a new Chat]`.
+  SillyTavern would otherwise put it inside the Main Prompt, wherever that sits in your
+  Prompt Manager order. At the top of Chat History it follows wherever you put Chat
+  History, and it counts as Chat History in the token breakdown (`docs/decisions.md`
+  D-0111).
+
+On chat completion the block is the oldest thing in the history, and SillyTavern
+trims the history from the oldest end when a prompt is over its context limit. If that
+drops the block, the model has lost both the messages and their summaries. Cairn
+can't put it back, but it notices: an error stays on screen until you close it, and
+the inspector says so every turn it happens.
 
 ## The shape of the problem
 
