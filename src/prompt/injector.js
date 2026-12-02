@@ -89,6 +89,14 @@ export function createInjector(
    * @type {{dropped: number, kept: number, tokens: number, budget: number}|null}
    */
   let lastTrim = null;
+  /**
+   * What the next finished prompt must carry: set when this generation parked a block
+   * and held messages back, and taken once by the observer's guard. Raw and quiet
+   * generations reach the same prompt hooks without passing through here
+   * (public/script.js:4031, :4037), so only a generation we planned can set it.
+   * @type {{blanked: number}|null}
+   */
+  let expected = null;
 
   /** Add-only: learn every entry ST activated, including ones we forced. */
   function onWorldInfoActivated(entries) {
@@ -126,6 +134,7 @@ export function createInjector(
     // whose prefix we are protecting (vectors does the same, its index.js:778).
     if (!running || type === "quiet") return;
 
+    expected = null;
     // Planned first, written second: see the note on ordering in the header.
     const plan = await applyMemory();
     await holdWorldInfo(plan);
@@ -213,6 +222,7 @@ export function createInjector(
 
       park(plan);
       blank(plan.blank);
+      if (plan.text && flagged.size) expected = { blanked: flagged.size };
       return plan;
     } catch (err) {
       warn("Failed to assemble the memory block; leaving the prompt as it was.", err);
@@ -318,6 +328,7 @@ export function createInjector(
 
   /** Un-write everything: no block or state of ours in the prompt, no message held back. */
   function release() {
+    expected = null;
     releaseMemory();
     releaseState();
   }
@@ -391,6 +402,13 @@ export function createInjector(
 
     intercept,
     remembered,
+
+    /** This generation's block, for the guard; null once taken, or when none was parked. */
+    takeExpected() {
+      const taken = expected;
+      expected = null;
+      return taken;
+    },
 
     /** What the last rebuild's trim did, for the observer. Null between rebuilds. */
     get lastTrim() {

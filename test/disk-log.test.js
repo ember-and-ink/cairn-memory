@@ -918,3 +918,22 @@ describe("the fields a run is read from", () => {
     expect(named.map(([key]) => key)).toEqual([]);
   });
 });
+
+describe("disk log — the missing-block guard (docs/decisions.md D-0111)", () => {
+  const line = async (overrides) => {
+    const log = createDiskLog({ delayMs: 0 });
+    log.setEnabled(true);
+    log.append(snapshot(overrides), getContext);
+    await vi.waitFor(() => expect(uploads().length).toBeGreaterThan(0));
+    return JSON.parse(writtenLines().at(-1));
+  };
+
+  it("logs a turn whose block did not reach the prompt", async () => {
+    expect((await line({ blockMissing: { blanked: 12 } })).memory_block_missing).toBe(true);
+  });
+
+  it("logs false, not a gap, on every other turn", async () => {
+    expect((await line({ blockMissing: null })).memory_block_missing).toBe(false);
+    expect((await line({})).memory_block_missing).toBe(false);
+  });
+});

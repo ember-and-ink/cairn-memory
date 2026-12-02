@@ -206,6 +206,9 @@ function toEntry(snapshot) {
     // Full enough that text completion may have dropped the oldest raw messages,
     // which the block's cap cannot see (util/context-size.js).
     prompt_near_limit: nearPromptLimit(snapshot.promptTokens, snapshot.memory?.maxPromptTokens),
+    // The block was parked and messages held back, but it is not in the prompt
+    // (docs/decisions.md D-0111). Any true here is the model missing its memory.
+    memory_block_missing: Boolean(snapshot.blockMissing),
     ...memoryFields(snapshot.memory),
     ...summaryFields(snapshot.summaries),
     ...stateFields(snapshot.state, snapshot.summaries?.state),

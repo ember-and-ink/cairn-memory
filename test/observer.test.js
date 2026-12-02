@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createObserver } from "../src/prompt/observer.js";
 import { createContext, extension_prompt_types, makeMessage } from "./mocks/sillytavern.js";
+import { stubToastr } from "./helpers/toastr.js";
 
 function started(context, options) {
   const observer = createObserver(() => context, options);
@@ -487,5 +488,106 @@ describe("observer — the summarizer", () => {
     expect(throwing.latest.promptTokens).toBeGreaterThan(0);
     expect(absent.latest.summaries).toBeNull();
     vi.restoreAllMocks();
+  });
+});
+
+/**
+ * The missing-block guard, wired (docs/decisions.md D-0111). The block is parked the way
+ * chat completion parks it, and the finished prompt is the message array ST hands
+ * CHAT_COMPLETION_PROMPT_READY (public/scripts/openai.js:1619).
+ */
+describe("observer — the missing-block guard", () => {
+  const toastr = stubToastr();
+  const BLOCK = "[Following is a list of recent events]:\n\n* Wren crossed the river at dusk.";
+
+  function guarded(expectations) {
+    const context = createContext();
+    context.setExtensionPrompt(
+      "cairn_memory",
+      BLOCK,
+      extension_prompt_types.IN_CHAT,
+      10000,
+      false,
+      0,
+    );
+    const queue = [...expectations];
+    const observer = started(context, { expected: () => queue.shift() ?? null });
+    return { context, observer };
+  }
+
+  const withBlock = [
+    { role: "system", content: "card" },
+    { role: "system", content: BLOCK },
+    { role: "user", content: "hello" },
+  ];
+  const withoutBlock = [
+    { role: "system", content: "card" },
+    { role: "user", content: "hello" },
+  ];
+
+  it("raises a sticky alarm when a parked block is not in the prompt", async () => {
+    const { context, observer } = guarded([{ blanked: 9 }]);
+
+    await generate(context, withoutBlock);
+
+    expect(observer.latest.blockMissing).toEqual({ blanked: 9 });
+    expect(toastr.error).toHaveBeenCalledTimes(1);
+    const [message, , options] = toastr.error.mock.calls[0];
+    expect(message).toContain("9 messages");
+    expect(options).toMatchObject({ timeOut: 0, extendedTimeOut: 0, closeButton: true });
+  });
+
+  it("is quiet when the block made it", async () => {
+    const { context, observer } = guarded([{ blanked: 9 }]);
+
+    await generate(context, withBlock);
+
+    expect(observer.latest.blockMissing).toBeNull();
+    expect(toastr.error).not.toHaveBeenCalled();
+  });
+
+  it("does not judge a prompt nobody parked a block for, such as another extension's raw call", async () => {
+    const { context, observer } = guarded([]);
+
+    await generate(context, withoutBlock);
+
+    expect(observer.latest.blockMissing).toBeNull();
+    expect(toastr.error).not.toHaveBeenCalled();
+  });
+
+  it("alarms once per chat but reports every turn, and alarms again in the next chat", async () => {
+    const { context, observer } = guarded([{ blanked: 9 }, { blanked: 10 }, { blanked: 11 }]);
+
+    await generate(context, withoutBlock);
+    await generate(context, withoutBlock);
+    expect(observer.latest.blockMissing).toEqual({ blanked: 10 });
+    expect(toastr.error).toHaveBeenCalledTimes(1);
+
+    observer.resetBaseline();
+    await generate(context, withoutBlock);
+    expect(toastr.error).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes the expectation even when the turn's measurement fails", async () => {
+    const context = createContext();
+    const queue = [{ blanked: 9 }];
+    let broken = false;
+    const observer = createObserver(
+      () => {
+        if (broken) throw new Error("context unavailable");
+        return context;
+      },
+      { expected: () => queue.shift() ?? null },
+    );
+    observer.start();
+
+    broken = true;
+    await generate(context, withoutBlock);
+    broken = false;
+
+    // Had it been left behind, this raw call would have been blamed for it.
+    await generate(context, withoutBlock);
+    expect(observer.latest.blockMissing).toBeNull();
+    expect(toastr.error).not.toHaveBeenCalled();
   });
 });

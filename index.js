@@ -102,6 +102,7 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
       memory: () => assembler.latest,
       summaries: () => summarizer.status,
       state: () => statePlacement.latest,
+      expected: () => injector.takeExpected(),
     });
 
     inspector = createInspector(

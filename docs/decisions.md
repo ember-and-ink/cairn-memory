@@ -8,6 +8,72 @@ what we believed and why it changed.
 
 ---
 
+## D-0111 — On chat completion the memory block sits at the top of Chat History, and a missing one is loud
+
+**2026-12-01.** Issues #32 and #40. Cairn has never rebuilt the prompt: it parks one extension
+prompt for the block, one for the state, sets the ignore flags, forces the held lore and writes two
+settings it puts back. But on **chat completion** SillyTavern has nowhere to put an `IN_PROMPT`
+prompt except the Main Prompt: `getPromptPosition` makes it `'end'` (`public/scripts/openai.js:1145`)
+and every positioned extension prompt goes through `injectToMain` (`:1265`, `:1304-1307`). So the
+block went wherever the user had dragged Main. #32's preset keeps its real instructions in a custom
+entry below Main, so 8k tokens of memory sat above the system prompt and the token breakdown called
+it Main. Vanilla ST does the same to its own Summarize and Vectors. Planned with Matt in one
+session, as Cairn growing into a better neighbour: by default it puts its pieces where they belong,
+in ST's own buckets, rather than being last in the pipe.
+
+**Decided.**
+
+1. **Chat completion only: `IN_CHAT` at depth 10000** (`MAX_INJECTION_DEPTH`, `public/script.js:500`).
+   ST splices an in-chat prompt by depth from the newest message, and one deeper than the history
+   lands at its oldest end (`openai.js:867-868`): the top of Chat History, below `[Start a new Chat]`
+   (`:1079`). It follows Chat History wherever the user puts it, and the itemization counts it
+   there (`public/script.js:6006`). A fixed depth rather than a per-turn count of the unblanked
+   messages, which is the kind of index that drifts when hidden or system messages are involved.
+2. **Text completion is untouched.** `IN_PROMPT` there is the story string's `{{anchorAfter}}`
+   (`public/script.js:4701`), after system, card and persona and before examples and chat, which is
+   the slot the move gives chat completion; ST even puts the anchor back if a template drops it
+   (`public/scripts/power-user.js:1978`). Every run this log records was on it.
+3. **The role stays `system`.** On Claude, ST turns any system message after the first non-system one
+   into `user` (`src/prompt-converters.js:232`, in ST), so there the block reads as user content, as
+   the world state has since D-0042. Noted, not coded around.
+4. **No setting.** No placement knob and no "inside Main" toggle.
+5. **A missing block is loud, and nothing repairs it.** Inside Main the block was never trimmed; as
+   the oldest history entry it is trimmed _first_ when a prompt is over budget (`openai.js:1070`), and
+   the messages it stands in for are already held back. So the model loses both. When this
+   generation parked a block and held messages back, and `locateInjections` cannot find it in the
+   finished prompt, the observer raises an error toast that stays until dismissed (ST's own precedent,
+   `public/script.js:700`), once per chat. The inspector repeats it every turn it happens, and the
+   log carries `memory_block_missing`. One message lists every cause, most likely first: an
+   overflow, Chat History switched off, another extension or a fork. Telling the causes apart would
+   mean matching message text in the finished prompt, which WeatherPack's rewrites make unreliable,
+   and wrong advice is worse than a list. No auto-degrade: un-blanking grows a prompt that is already
+   too big. No repair in `CHAT_COMPLETION_PROMPT_READY` either, which would make Cairn the last
+   writer again.
+6. **The guard judges only a prompt the injector expected.** `generateRawData` fires the same prompt
+   hooks with the same payload for any extension's raw call (`public/script.js:4031`, `:4037`), and a
+   raw prompt never carries the block. So the injector sets a one-shot expectation when it parks a
+   block and holds messages back, a new generation clears an untaken one, and the observer takes it
+   first thing, before anything that could fail. The one case it cannot rule out is another
+   extension making a raw call _inside_ the window between our interceptor and ST's prompt build.
+7. **Macro-only placement is parked**, not built: `{{cairn_memory}}` through
+   `getContext().macros.register` (`public/scripts/st-context.js:245`), which is what qvink's
+   "Macro Only" is and the only way ST offers an extension a slot the user can drag. ST has no
+   Prompt Manager entry an extension can own: a marker with the same identifier is replaced in the
+   collection (`openai.js:1449-1452`), but a positioned prompt is still sent to Main at `:1305`, and
+   an unpositioned one never joins the collection (`:1454`). Matt is weighing it separately.
+
+**D-0019 still holds.** The block stays above the growing tail. On chat completion the cache gets
+better: on a default preset Main comes first, so a rebuild used to break the prefix before the card
+and the lore, and now breaks after them. The move costs one prefix break on the first
+chat-completion turn after upgrading, and on any chat that switches API, which breaks anyway. The
+block's text is unchanged, so a chat handed over from qvink still keeps it byte for byte (D-0040).
+
+**Would reopen it:** a user who needs the block somewhere other than the top of Chat History, which
+is Macro-only's case; the alarm firing in normal play, which would mean the budget is letting ST
+trim history it should not; or a false alarm traced to a raw call inside the generation window.
+
+---
+
 ## D-0110 — Pins and edits are the user's, and different; the pick returns runners-up
 
 **2026-11-18.** Canon is a pick, so a wrong fact is never permanent, and neither is a right one.

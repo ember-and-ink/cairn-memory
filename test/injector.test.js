@@ -687,3 +687,72 @@ describe("the order of the interceptor's writes", () => {
     expect(forced.at(-1)).toHaveLength(6);
   });
 });
+
+/**
+ * What the guard is told to look for (docs/decisions.md D-0111). Raw and quiet generations
+ * reach the same prompt hooks (public/script.js:4031, :4037), so only a generation that
+ * came through here may ask for a block, and only once.
+ */
+describe("the block the guard expects", () => {
+  it("expects the block when it held messages back, and only once", async () => {
+    const chat = summarised(6);
+    const { injector } = withMemory({ chat, plan: makePlan({ blank: [0, 1, 2] }) });
+
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, undefined);
+
+    expect(injector.takeExpected()).toEqual({ blanked: 3 });
+    expect(injector.takeExpected()).toBeNull();
+  });
+
+  it("expects nothing when nothing was held back", async () => {
+    const chat = summarised(4);
+    const { injector } = withMemory({ chat, plan: makePlan({ blank: [] }) });
+
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, undefined);
+
+    expect(injector.takeExpected()).toBeNull();
+  });
+
+  it("expects nothing while the handover gate is shut", async () => {
+    const chat = summarised(4);
+    const { injector } = withMemory({ chat, plan: makePlan({ blank: [0], writing: false }) });
+
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, undefined);
+
+    expect(injector.takeExpected()).toBeNull();
+  });
+
+  it("expects nothing from a quiet generation", async () => {
+    const chat = summarised(4);
+    const { injector } = withMemory({ chat, plan: makePlan({ blank: [0] }) });
+
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, "quiet");
+
+    expect(injector.takeExpected()).toBeNull();
+  });
+
+  it("drops an expectation nobody took when the next generation starts", async () => {
+    const chat = summarised(4);
+    let blank = [0, 1];
+    const { injector } = withMemory({ chat, plan: () => makePlan({ blank }) });
+
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, undefined);
+    blank = [];
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, undefined);
+
+    expect(injector.takeExpected()).toBeNull();
+  });
+
+  it("forgets it when Cairn is switched off or the chat changes", async () => {
+    const chat = summarised(4);
+    const { injector } = withMemory({ chat, plan: makePlan({ blank: [0] }) });
+
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, undefined);
+    injector.reset();
+    expect(injector.takeExpected()).toBeNull();
+
+    await injector.intercept(asCoreChat(chat), 4096, () => {}, undefined);
+    injector.stop();
+    expect(injector.takeExpected()).toBeNull();
+  });
+});

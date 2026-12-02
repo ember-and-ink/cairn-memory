@@ -11,6 +11,12 @@ about your accumulated memory, not our internals (CLAUDE.md §8.32).
 
 ### Added
 
+- **A warning when the memory block doesn't reach the model.** If Cairn has held messages
+  back but its memory block is missing from the finished prompt, an error stays on screen
+  until you close it, naming the likely causes: a prompt over the context limit, Chat
+  History switched off, or another extension or a SillyTavern fork removing it. The
+  inspector repeats it every turn it happens.
+
 - **Pin and edit canon.** **Edit & pin…** on the Canon card lists the chat's pinned
   facts, its current canon and the pick's runners-up, the facts that came closest to an
   entry. Pin a fact to keep it whatever the pick says; pins take entries first. Edit a
@@ -62,6 +68,11 @@ about your accumulated memory, not our internals (CLAUDE.md §8.32).
   against the yardstick as 0d was.
 
 ### Changed
+
+- **On chat completion the memory block sits at the top of Chat History**, not inside the
+  Main Prompt. It now follows wherever you put Chat History in the Prompt Manager, stays
+  below your own system prompt entries, and counts as Chat History in the token breakdown
+  rather than as Main. Text completion is unchanged.
 
 - **Canon keeps what a story turns on.** The canon prompt now keeps a relationship that has
   changed for good and where the story has moved to, gives one thing one fact, and states it

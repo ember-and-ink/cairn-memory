@@ -8,6 +8,7 @@
  */
 import { SLUG } from "../constants.js";
 import { MIN_CAP_FRACTION } from "../pipeline/budgeter.js";
+import { MAX_INJECTION_DEPTH } from "../prompt/assembler.js";
 import { nearPromptLimit } from "../util/context-size.js";
 import { GATES, escapeHtml, fmt, row } from "./html.js";
 import { renderStateSection } from "./state-section.js";
@@ -103,6 +104,7 @@ export function renderSnapshot(snapshot) {
   return [
     renderStability(stability),
     renderTotals(snapshot, summary),
+    renderBlockMissing(snapshot.blockMissing),
     renderNearLimit(snapshot),
     renderWriters(summary),
     renderInventory(inventory),
@@ -162,6 +164,14 @@ function renderNearLimit(snapshot) {
         it may use, so SillyTavern may be dropping the oldest messages from the history.</div>`;
 }
 
+/** Every turn it happens, where the toast says it once (docs/decisions.md D-0111). */
+function renderBlockMissing(missing) {
+  if (!missing) return "";
+
+  return `<div class="${SLUG}-warn">The memory block is not in this prompt, so the model cannot see
+        the ${fmt(missing.blanked)} messages Cairn summarised.</div>`;
+}
+
 function renderWriters(summary) {
   if (!summary.count) return "";
 
@@ -187,7 +197,7 @@ function renderInventory(inventory) {
         <tr>
             <td>${escapeHtml(entry.label)}</td>
             <td>${escapeHtml(entry.positionName)}</td>
-            <td>${entry.position === 1 ? entry.depth : "—"}</td>
+            <td>${renderDepth(entry)}</td>
             <td>${fmt(entry.tokens)}</td>
         </tr>`,
     )
@@ -201,6 +211,12 @@ function renderInventory(inventory) {
                 <tbody>${rows}</tbody>
             </table>
         </details>`;
+}
+
+/** The depth ST cannot place past is the top of the history (public/script.js:500). */
+function renderDepth(entry) {
+  if (entry.position !== 1) return "—";
+  return entry.depth >= MAX_INJECTION_DEPTH ? "top" : String(entry.depth);
 }
 
 function renderWorldInfo(worldInfo, ordering, held) {
