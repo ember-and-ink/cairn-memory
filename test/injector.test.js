@@ -559,9 +559,9 @@ describe("the held World Info set at a rebuild", () => {
     expect(harness.injector.lastTrim).toMatchObject({ dropped: 3, kept: 3, budget: 50 });
     // The book descends by `order` from `hearth`, so the last three go.
     expect(harness.injector.remembered.entries().map((e) => e.comment)).toEqual([
-      "hearth",
-      "ferris",
       "weft",
+      "ferris",
+      "hearth",
     ]);
     // Trimmed *before* the push, so the turn it fires is the turn it lands.
     expect(harness.forced.at(-1)).toHaveLength(3);

@@ -15,10 +15,15 @@
  *   :4886  external activations are consulted *before* the keyword match
  *   :4888  ...and the entry added is **ours**, substituted for the book's own
  *   :4996  the pass sort tiebreaks on `sortedEntries` index, `?? -1` when absent
+ *   :5012  one entry per inclusion group, before any of them counts as activated
  *   :5075  survivors go into `allActivatedEntries`
- *   :5203  prompt order is `sortFn` again, ties keeping activation order
+ *   :5175  WORLDINFO_SCAN_DONE after every pass, with the live Map, dry runs included
+ *   :5203  prompt order is `sortFn` again, ties keeping activation order...
+ *   :5214  ...then `unshift`ed, so the lowest `order` prints first; outlets
+ *          `push` (:5254) and print highest first
  *   :5275  `resetExternalEffects()` — forcing lasts exactly one generation
- *   :900   WORLD_INFO_ACTIVATED fires only when non-empty and not a dry run
+ *   :900   WORLD_INFO_ACTIVATED fires only when non-empty and not a dry run, in
+ *          *activation* order (:901), not the order the entries print in
  *   :1022  a forced entry missing `world` or `uid` is ignored
  *   :1025  external activations are keyed `${world}.${uid}`
  *
@@ -26,8 +31,8 @@
  * the scan buffer, so a small seed cascades to a fixed point. That is what makes
  * a dropout possible at all — miss the seed and the whole closure is lost.
  *
- * Deliberately *not* modelled: budget, probability, inclusion groups, sticky and
- * cooldown, timed effects. Every one is either inert on the books we have
+ * Deliberately *not* modelled: budget, probability, group scoring (off by default,
+ * :82), sticky and cooldown, timed effects. Every one is either inert on the books we have
  * (`sticky`/`cooldown` are null on all 31 of Esin's entries) or orthogonal to
  * membership, and a mock that guesses at them would be worse than one that says
  * it does not.
@@ -37,8 +42,48 @@
 const sortFn = (a, b) => b.order - a.order;
 
 /**
+ * `filterByInclusionGroups` (public/scripts/world-info.js:5388-5475), without timed
+ * effects or scoring. Removes the losers from `newEntries` in place, as ST does.
+ */
+export function filterByInclusionGroups(newEntries, activated, random) {
+  const groups = {};
+  for (const entry of newEntries) {
+    for (const name of (entry.group ?? "").split(/,\s*/).filter(Boolean)) {
+      (groups[name] ??= []).push(entry); // :5391-5399
+    }
+  }
+
+  const keepOnly = (group, chosen) => {
+    for (const entry of group) {
+      if (entry !== chosen) newEntries.splice(newEntries.indexOf(entry), 1); // :5406-5416
+    }
+  };
+
+  for (const [name, group] of Object.entries(groups)) {
+    if ([...activated.values()].some((entry) => entry.group === name)) {
+      keepOnly(group, null); // :5431-5436
+      continue;
+    }
+    if (group.length <= 1) continue; // :5438
+
+    const priority = group.filter((entry) => entry.groupOverride).sort(sortFn); // :5444
+    if (priority.length) {
+      keepOnly(group, priority[0]);
+      continue;
+    }
+
+    const total = group.reduce((sum, entry) => sum + (entry.groupWeight ?? 100), 0); // :5452
+    const roll = random() * total;
+    let running = 0;
+    const winner = group.find((entry) => roll <= (running += entry.groupWeight ?? 100)); // :5457
+    if (winner) keepOnly(group, winner);
+  }
+}
+
+/**
  * @param {{book: Array<object>, eventSource: object, eventTypes: object,
- *          recursive?: boolean, interceptors?: Array<Function>}} options
+ *          recursive?: boolean, interceptors?: Array<Function>,
+ *          random?: () => number}} options `random` decides the group rolls.
  */
 export function createWorldInfoEngine({
   book,
@@ -46,6 +91,7 @@ export function createWorldInfoEngine({
   eventTypes,
   recursive = true,
   interceptors = [],
+  random = Math.random,
 }) {
   /** WorldInfoBuffer.externalActivations — world-info.js:203 */
   const externalActivations = new Map();
@@ -106,21 +152,32 @@ export function createWorldInfoEngine({
         (a, b) => (sortedIndex.get(a) ?? -1) - (sortedIndex.get(b) ?? -1),
       );
 
+      filterByInclusionGroups(newEntries, activated, random); // :5012
+
       for (const entry of newEntries) {
         activated.set(`${entry.world}.${entry.uid}`, entry); // :5075
       }
 
-      if (!recursive) break;
+      await eventSource.emit(eventTypes.WORLDINFO_SCAN_DONE, { activated: { entries: activated } }); // :5175
+
+      // :5097 — a pass whose matches all lost their group adds nothing to recurse on.
+      if (!recursive || newEntries.length === 0) break;
       buffer += `\n${newEntries.map((entry) => entry.content).join("\n")}`;
     }
 
     externalActivations.clear(); // :5275
 
-    const entries = [...activated.values()].sort(sortFn); // :5203
+    const entries = [];
+    const outlet = [];
+    for (const entry of [...activated.values()].sort(sortFn)) {
+      if (entry.position === 7) outlet.push(entry); // :5254
+      else entries.unshift(entry); // :5214
+    }
+    entries.push(...outlet);
     const block = entries.map((entry) => entry.content).join("\n");
 
-    if (!dryRun && entries.length > 0) {
-      await eventSource.emit(eventTypes.WORLD_INFO_ACTIVATED, entries); // :900
+    if (!dryRun && activated.size > 0) {
+      await eventSource.emit(eventTypes.WORLD_INFO_ACTIVATED, [...activated.values()]); // :900
     }
 
     return { entries, block };
@@ -176,6 +233,8 @@ export function makeBook(world = "Wren's Lorebook") {
     delayUntilRecursion: false,
     outletName: "",
     group: "",
+    groupOverride: false,
+    groupWeight: 100,
     // public/scripts/world-info.js:5669 — `extensions.ignore_budget ?? false`.
     ignoreBudget: false,
     decorators: [],

@@ -185,13 +185,16 @@ function toEntry(snapshot) {
       offset_percent: entry.offsetPercent ?? null,
       match: entry.match ?? null,
     })),
+    // In the order it printed (D-0112). `queued: false` is lore that arrived this turn.
     world_info: snapshot.worldInfo.map((entry) => ({
       world: entry.world,
       uid: entry.uid,
       comment: entry.comment,
       order: entry.order ?? null,
+      queued: entry.queued ?? false,
     })),
-    // Entries tied on `order` keep activation order, which changes per turn.
+    // Entries tied on `order` keep activation order, which changes per turn. 0 while
+    // lore is held: the queue decides the order then.
     world_info_tied: snapshot.worldInfoOrdering?.tiedEntries ?? 0,
     world_info_ordering_stable: snapshot.worldInfoOrdering?.stable ?? null,
     // How many entries the holder is keeping in; null when it is off, which is

@@ -63,7 +63,18 @@ before each scan, using ST's own `WORLDINFO_FORCE_ACTIVATE`. The rule is
 nothing changes nothing. There is no cadence and no staleness window — churning
 a held block on a timer costs more rebuilds than the flicker it would fix.
 
-Two consequences worth knowing:
+Held lore prints as a **queue**: in the order it arrived, with anything new at the end.
+SillyTavern would sort it by the book's `order` with the lowest first, so one new entry could
+land at the very top and rewrite the whole prompt. The book's `order` still decides what gets
+cut when lore outgrows its budget.
+
+An **inclusion group** gets one place in the queue. SillyTavern allows one entry per group and
+picks it by a random roll, which forced entries take part in too, so two entries from one group
+would swap places from turn to turn. The entry already in the prompt keeps the place until the next
+rebuild turn, and then gives way to any other entry of its group the chat has called for
+(`docs/decisions.md` D-0112).
+
+Some consequences worth knowing:
 
 - **Stale lore is cheap; evicting it is not.** An entry about a place you have
   left adds a little inert background. Removing it rebuilds the prompt. The

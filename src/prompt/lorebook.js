@@ -81,6 +81,65 @@ export function entryKey(entry) {
 }
 
 /**
+ * Where held entries start printing. Far below any `order` a book uses (default 100,
+ * world-info.js:4092), so whatever is new this turn prints after all of them.
+ */
+const QUEUE_START = -1_000_000;
+
+/** `world_info_position.outlet` (world-info.js:863), the one position ST prints highest `order` first. */
+const OUTLET = 7;
+
+/**
+ * Activated entries in the order they reach the prompt.
+ *
+ * ST sorts by `order`, highest first (world-info.js:5203), then `unshift`s each entry
+ * into its position's list (:5214), so the lowest `order` prints first and ties come out
+ * reversed. Outlets `push` instead (:5254). Positions never mix, so listing outlets last
+ * says nothing about where they land.
+ *
+ * @param {StWorldInfoEntry[]} entries From WORLD_INFO_ACTIVATED.
+ */
+export function printOrder(entries) {
+  const sorted = [...(entries ?? [])].sort((a, b) => (b?.order ?? 0) - (a?.order ?? 0));
+  const isOutlet = (entry) => entry?.position === OUTLET;
+  return [...sorted.filter((entry) => !isOutlet(entry)).reverse(), ...sorted.filter(isOutlet)];
+}
+
+/** The author's `order`, for an entry that may be printing at its place in the queue instead. */
+export function bookOrder(entry) {
+  return entry?.cairnBookOrder ?? entry?.order;
+}
+
+/** An entry's inclusion groups, split as ST splits them (world-info.js:5392). */
+function groupsOf(entry) {
+  return String(entry?.group ?? "")
+    .split(/,\s*/)
+    .filter(Boolean);
+}
+
+/**
+ * The copy of a held entry that gets forced, settled against its inclusion group.
+ *
+ * ST lets one entry per group into the prompt and picks by weighted random roll
+ * (world-info.js:5451-5473), and forcing an entry does not exempt it. So a held entry
+ * was re-rolled every turn against whichever rivals the scan matched (D-0112).
+ *
+ *   - Between rebuilds it is marked as the group's priority entry, which wins without a
+ *     roll (:5444). An author's own priority entry with a higher `order` still beats it.
+ *   - At a rebuild it weighs nothing, so any rival the scan matched beats it, and it
+ *     stays when there is none (:5438).
+ *
+ * Group scoring would drop it before either applied (:5313), so it opts out.
+ */
+function settleGroup(entry, yielding) {
+  const copy = { ...entry, cairnBookOrder: entry.order };
+  if (!groupsOf(entry).length) return copy;
+  return yielding
+    ? { ...copy, useGroupScoring: false, groupOverride: false, groupWeight: 0 }
+    : { ...copy, useGroupScoring: false, groupOverride: true };
+}
+
+/**
  * Trim a held set to ST's World Info budget, lowest `order` first
  * (docs/decisions.md D-0069).
  *
@@ -158,14 +217,16 @@ export async function trimToBudget({ entries, budget, sizeOf }) {
 }
 
 /**
- * The remembered set — add-only membership for the World Info block
- * (docs/decisions.md D-0023).
+ * The remembered set — a queue for the World Info block (docs/decisions.md D-0023, D-0112).
  *
- * An entry that has activated stays in; a turn that activates nothing changes
- * nothing. That is the whole rule, and it exists because a *dropout* — a turn
- * whose two-message scan window happens to seed no recursion — costs two full
- * prompt rebuilds. Over 84 measured turns every set change was a dropout
- * artifact, not a real change in what was relevant.
+ * Entries print in the order they arrived. New lore joins the end, and nothing already
+ * in the prompt moves: not for the book's `order`, not for a tie, not for a group roll.
+ *
+ * Membership is add-only, with one slot per inclusion group. An entry that has
+ * activated stays in; a turn that activates nothing changes nothing. That exists
+ * because a *dropout* — a turn whose two-message scan window happens to seed no
+ * recursion — costs two full prompt rebuilds. Over 84 measured turns every set change
+ * was a dropout artifact, not a real change in what was relevant.
  *
  * It holds the entry **objects**, not just their keys, for two reasons that are
  * easy to get wrong:
@@ -184,22 +245,70 @@ export function createRememberedSet() {
 
   return {
     /**
-     * Learn from one turn's activations. Add-only, and a key already held
-     * keeps the object it was first seen with, so the rendered block stays
-     * byte-identical across turns.
+     * Learn from one turn's activations. A key already held keeps its place and
+     * the object it was first seen with, so the rendered block stays byte-identical.
+     * New ones join in the order they just printed, so they do not move next turn.
+     *
+     * A held entry that lost its inclusion group's slot gives it up. `forced` says
+     * whether ours were in that contest: a quiet prompt scans without them, and the
+     * winner of a roll they were not in must not take their slot.
      *
      * @param {StWorldInfoEntry[]} entries From WORLD_INFO_ACTIVATED.
-     * @returns {{added: string[], size: number}}
+     * @param {{forced?: boolean}} [options]
+     * @returns {{added: string[], replaced: string[], size: number}}
      */
-    observe(entries) {
+    observe(entries, { forced = true } = {}) {
+      const activated = new Set((entries ?? []).map(entryKey));
       const added = [];
-      for (const entry of entries ?? []) {
+      const replaced = [];
+
+      for (const entry of printOrder(entries)) {
         const key = entryKey(entry);
         if (key === null || held.has(key)) continue;
+
+        const groups = groupsOf(entry);
+        const losers = [...held].filter(
+          ([rival, other]) =>
+            !activated.has(rival) && groupsOf(other).some((group) => groups.includes(group)),
+        );
+        if (losers.length && !forced) continue;
+        for (const [rival] of losers) {
+          held.delete(rival);
+          replaced.push(rival);
+        }
+
         held.set(key, entry);
         added.push(key);
       }
-      return { added, size: held.size };
+      return { added, replaced, size: held.size };
+    },
+
+    /**
+     * What to force this turn: copies, because ST hands the same objects on to
+     * every listener and `place` rewrites their `order`.
+     *
+     * @param {{yielding?: boolean}} [options] True on a rebuild turn, the only one
+     *        where a group may change its entry (docs/decisions.md D-0067).
+     */
+    toForce({ yielding = false } = {}) {
+      return [...held.values()].map((entry) => settleGroup(entry, yielding));
+    },
+
+    /**
+     * Give each held entry its place in the queue, just before ST sorts for printing.
+     * Not done on the forced copies: ST also reads `order` to settle a contest between
+     * two priority entries (world-info.js:5444), and that one is the author's.
+     *
+     * @param {Iterable<StWorldInfoEntry>} activated ST's live entries, changed in place.
+     */
+    place(activated) {
+      const slots = new Map([...held.keys()].map((key, index) => [key, QUEUE_START + index]));
+      for (const entry of activated ?? []) {
+        const slot = slots.get(entryKey(entry) ?? "");
+        if (slot === undefined) continue;
+        entry.cairnBookOrder ??= entry.order;
+        entry.order = entry.position === OUTLET ? -slot : slot;
+      }
     },
 
     /**
@@ -251,7 +360,7 @@ export function createRememberedSet() {
       held.clear();
     },
 
-    /** What to force next turn, in first-activation order. */
+    /** What is held, in the order it prints. */
     entries() {
       return [...held.values()];
     },

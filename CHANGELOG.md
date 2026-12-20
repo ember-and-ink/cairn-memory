@@ -69,6 +69,12 @@ about your accumulated memory, not our internals (CLAUDE.md §8.32).
 
 ### Changed
 
+- **Held lorebook entries keep their place.** New lore joins the end of the lorebook text
+  instead of being sorted into the middle or the top, so what is already in the prompt stays
+  put. Entries that share an inclusion group no longer swap at random from turn to turn: the
+  one in the prompt stays until Cairn next rebuilds its memory block. Both could make the
+  whole prompt be read again on most turns of a chat with a detailed lorebook.
+
 - **On chat completion the memory block sits at the top of Chat History**, not inside the
   Main Prompt. It now follows wherever you put Chat History in the Prompt Manager, stays
   below your own system prompt entries, and counts as Chat History in the token breakdown
