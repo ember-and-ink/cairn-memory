@@ -55,7 +55,7 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
     });
 
     // ST resolves the manifest's `generate_interceptor` off globalThis
-    // (extensions.js:2035), so the name here must match manifest.json. It is
+    // (extensions.js:2055), so the name here must match manifest.json. It is
     // the only hook still ahead of prompt assembly, so every write happens in
     // it: the World Info hold, the memory block and the world state.
     const statePlacement = createStatePlacement(getContext, { settings: () => settings });
@@ -174,7 +174,7 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
         warn("Could not refresh the memory budget table.", err),
       );
     });
-    // Ahead of ST's World Info scan (script.js:4299, :4635), so a new context size reaches the cap first.
+    // Ahead of ST's World Info scan (script.js:4481, :4839), so a new context size reaches the cap first.
     context.eventSource.on(context.eventTypes.GENERATION_STARTED, async () => {
       try {
         await loreCap.sync(getContext());

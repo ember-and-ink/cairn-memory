@@ -43,14 +43,14 @@ export function examplesSuperseded(scenes, summarisedThrough) {
  * false again.
  *
  * **Deliberately not persisted.** ST's own control calls `saveSettingsDebounced`
- * (`public/scripts/power-user.js:3314-3337`) because a person chose it. This is
+ * (`public/scripts/power-user.js:3340-3363`) because a person chose it. This is
  * derived per chat, and `strip_examples` is *global* — persisting it would strip
  * examples from the next brand-new chat on turn two, which is the one place they
  * carry their weight. So the write lives for the session and the user's stored
  * value is untouched.
  *
  * `pin_examples` is left alone on purpose: ST blanks the array at
- * `public/script.js:4738-4739`, before it pins anything at `:4861`, so stripping
+ * `public/script.js:4942-4943`, before it pins anything at `:5065`, so stripping
  * already wins and clearing the other flag would only mutate more than we must.
  *
  * One thing this cannot do: ST's setting is a three-way `<select>`

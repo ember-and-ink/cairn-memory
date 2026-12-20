@@ -71,7 +71,7 @@ const EFFORT_REFUSED = (effort) =>
 
 /**
  * A streamed reply is still filling the newest message: ST pushes it before the first token
- * (public/script.js:3860-3861) and marks the stream finished (:3909) before it renders (:3800).
+ * (public/script.js:4019-4020) and marks the stream finished (:4068) before it renders (:3959).
  */
 const replyStreaming = (context) =>
   Boolean(context.streamingProcessor && !context.streamingProcessor.isFinished);
@@ -526,7 +526,7 @@ export function createSummarizer(
    * After render, not on MESSAGE_RECEIVED: a formatter such as WeatherPack rewrites the
    * reply in a `makeFirst` listener here, and ST awaits it before ours (D-0091).
    * Not awaited. A greeting is not a reply: ST emits one as `first_message` every time a
-   * chat holding only the greeting is opened (public/script.js:7703-7706), so it runs only
+   * chat holding only the greeting is opened (public/script.js:8075-8078), so it runs only
    * a queue already unlocked.
    */
   function onMessageRendered(_index, type) {
@@ -536,7 +536,7 @@ export function createSummarizer(
 
   /**
    * A generation the user started: a send, a swipe, a continue or an impersonate
-   * (public/script.js:4299). It unlocks the queue without running it: work starts when
+   * (public/script.js:4481). It unlocks the queue without running it: work starts when
    * the reply lands, so a generation never races a state update reading its own prompt.
    * ST's dry runs, which the prompt manager makes on opening a chat, and quiet
    * generations another extension starts are not the user's.
@@ -549,8 +549,8 @@ export function createSummarizer(
   }
 
   /**
-   * The new text is already on the message (public/script.js:8178) when ST emits
-   * this (:8405), so its summary and state are redone now, not after the next reply.
+   * The new text is already on the message (public/script.js:8570) when ST emits
+   * this (:8807), so its summary and state are redone now, not after the next reply.
    * Not awaited, for the same reason as above.
    */
   function onMessageEdited() {

@@ -109,7 +109,7 @@ export function editScene(message, text, at = new Date().toISOString()) {
 /**
  * The visible messages a state read: `read` of them, ending at `index`, oldest
  * first. Hidden ones are skipped the way ST leaves them out of the prompt
- * (`coreChat`, public/script.js:4496), so hiding, unhiding or deleting one inside
+ * (`coreChat`, public/script.js:4674), so hiding, unhiding or deleting one inside
  * the range pulls a different message in and changes the hash.
  *
  * @param {StMessage[]} chat
@@ -344,7 +344,7 @@ function wellFormedFact(fact) {
  * fact goes back to the picker with its rows. `edited` says the words are the user's.
  * A malformed entry is skipped rather than failing the list.
  *
- * @param {Record<string, any>|undefined} metadata ST's `chatMetadata` (public/scripts/st-context.js:135).
+ * @param {Record<string, any>|undefined} metadata ST's `chatMetadata` (public/scripts/st-context.js:173).
  * @returns {CanonPin[]}
  */
 export function readPins(metadata) {
@@ -368,7 +368,7 @@ export function readPins(metadata) {
 
 /**
  * Replace the chat's pins. The caller saves the chat, which writes the metadata with it
- * (public/script.js:7406).
+ * (public/script.js:7656).
  *
  * @param {Record<string, any>|undefined} metadata The live `chatMetadata`, never a copy.
  * @param {CanonPin[]} pins

@@ -6,7 +6,7 @@
  * a chat played over several evenings is one trail, and a chat switch no longer
  * throws the last one away. ST's upload endpoint (`/api/files/upload`,
  * src/endpoints/files.js:28) replaces whole files, so the first write of a
- * session reads the file back (`/user/files/`, src/users.js:1218) and every write
+ * session reads the file back (`/user/files/`, src/users.js:1279) and every write
  * after carries what was already there.
  *
  * Two kinds of line (D-0093): one per generation, with no `kind`, and one per memory
@@ -25,7 +25,7 @@ export const LOG_FILENAME = "cairn-inspector.jsonl";
 const WRITE_DELAY_MS = 1500;
 
 /**
- * A chat's log file. ST only accepts `[A-Za-z0-9_.-]` (src/endpoints/assets.js:22), and
+ * A chat's log file. ST only accepts `[A-Za-z0-9_.-]` (src/endpoints/assets.js:28), and
  * a chat id is a character name and a timestamp, so the readable part is flattened and a
  * hash of the real id keeps two chats that flatten alike apart.
  *

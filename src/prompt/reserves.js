@@ -5,8 +5,8 @@
  * A fixed 35% share (D-0038) is a share of a prompt nobody checked. On Esin a
  * 4,500-token card and a 5,000-token lorebook leave about 6,000 for a block
  * capped at 8,063, and the overflow is invisible from here: text completion
- * fills the history to the limit (public/script.js:4920) and then fits example
- * messages into what is left (:4959), so what goes missing is the card's
+ * fills the history to the limit (public/script.js:5124) and then fits example
+ * messages into what is left (:5163), so what goes missing is the card's
  * examples and the oldest raw messages, never the block.
  *
  * Every reserve here is worked out from the chat and the settings. **Nothing is
@@ -33,8 +33,8 @@ import { loadWorldInfo } from "../util/st-modules.js";
 
 /**
  * The card fields ST puts in the story string (`storyStringParams`,
- * public/script.js:4703-4718), as `getCharacterCardFields` returns them
- * (public/script.js:3476, exposed at public/scripts/st-context.js:232).
+ * public/script.js:4907-4922), as `getCharacterCardFields` returns them
+ * (public/script.js:3611, exposed at public/scripts/st-context.js:271).
  *
  * `version`, `creatorNotes`, `firstMessage` and `alternateGreetings` are on the
  * same object and are deliberately absent: none of them reaches the prompt.
@@ -51,7 +51,7 @@ export const CARD_FIELDS = Object.freeze([
 
 /**
  * The same fields once the examples latch is set (docs/decisions.md D-0068). ST
- * blanks `mesExamplesArray` outright at public/script.js:4738-4739, so the
+ * blanks `mesExamplesArray` outright at public/script.js:4942-4943, so the
  * examples are not in the prompt and reserving for them would hand the margin
  * 2,176 tokens the block should have had — **the failure most likely to make the
  * whole reclaim invisible**, because the cap would not move and nothing would say
@@ -108,8 +108,8 @@ export function heaviestRun(tokens, length = RUN_LENGTH) {
 /**
  * ST's World Info token budget: a share of the max prompt, optionally capped.
  * `Math.round(world_info_budget * maxContext / 100) || 1`, then the cap
- * (public/scripts/world-info.js:4736-4741). `maxContext` there is the caller's
- * `this_max_context`, which is `getMaxPromptTokens()` (public/script.js:4560),
+ * (public/scripts/world-info.js:5002-5007). `maxContext` there is the caller's
+ * `this_max_context`, which is `getMaxPromptTokens()` (public/script.js:4764),
  * so it is the same number the memory cap is a share of.
  *
  * @param {{maxPromptTokens: number, percent?: number, cap?: number}} input
@@ -125,8 +125,8 @@ export function loreBudget({ maxPromptTokens, percent, cap }) {
 /**
  * What the lorebooks can cost at most: the whole of every enabled entry, or the
  * budget if they come to more. ST stops adding entries once the running count
- * reaches the budget (world-info.js:5061), so lore cannot pass it — and an entry
- * marked `ignoreBudget` (:5669) is added on top of it, so it is added here too.
+ * reaches the budget (world-info.js:5304), so lore cannot pass it — and an entry
+ * marked `ignoreBudget` (:5912) is added on top of it, so it is added here too.
  *
  * Retrieval decides *which* entries fire; this is only how much they can weigh.
  *
@@ -164,7 +164,7 @@ export async function loreReserve({ entries, budget, sizeOf }) {
  * ST's system prompt for this generation, which is a choice and not a field:
  * the character's own when "prefer character prompt" is on and it has one,
  * otherwise the instruct system prompt while that is enabled, and nothing at all
- * on chat completion (public/script.js:4686-4696).
+ * on chat completion (public/script.js:4890-4900).
  *
  * @param {{powerUser?: Record<string, any>, cardSystem?: string, mainApi?: string}} input
  */
@@ -282,7 +282,7 @@ export function createReserves(
       percent: Number(worldInfo.world_info_budget),
       cap: Number(worldInfo.world_info_budget_cap),
     });
-    // `getSortedEntries` emits WORLDINFO_ENTRIES_LOADED (world-info.js:4604),
+    // `getSortedEntries` emits WORLDINFO_ENTRIES_LOADED (world-info.js:4869),
     // so this fires it a second time per generation. Nothing in ST listens,
     // and a third-party listener sees the same freshly built arrays ST's own
     // call will build again — but it is a side effect and it is ours.
@@ -300,7 +300,7 @@ export function createReserves(
 
   /**
    * Hidden messages are left out, as ST leaves them out of `coreChat`
-   * (public/script.js:4496).
+   * (public/script.js:4674).
    *
    * `windowNow` is what the window weighs *this* turn. It is reported and never
    * planned against: the reserve has to be the same number between steps, and

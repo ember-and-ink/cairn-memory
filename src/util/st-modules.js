@@ -1,8 +1,8 @@
 /**
- * ST's own modules, for what `getContext()` does not expose (public/scripts/st-context.js:115-309).
+ * ST's own modules, for what `getContext()` does not expose (public/scripts/st-context.js:143-365).
  *
  * **Absolute specifiers**, because they are the URLs ST itself loaded: `/script.js` from
- * public/index.html:8218, and `./scripts/world-info.js` from it (public/script.js:52). A
+ * public/index.html:8329, and `./scripts/world-info.js` from it (public/script.js:52). A
  * relative `../../../script.js` resolves to the same URL only at one install depth, and a
  * different URL would be a second module instance.
  *

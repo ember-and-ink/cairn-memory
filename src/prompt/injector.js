@@ -10,7 +10,7 @@
  * lore change one turn after the rebuild and cost a second prefix break, which is
  * the thing D-0067 exists to prevent. The reorder is safe because both writes
  * complete inside the interceptor and the scan reads them afterwards
- * (public/script.js:4564 against :4635), so their order relative to each other
+ * (public/script.js:4768 against :4839), so their order relative to each other
  * cannot change what activates.
  *
  * ST re-derives the activated set from a two-message keyword scan every turn.
@@ -21,21 +21,21 @@
  *
  * How the push works, since none of it is obvious:
  *
- *   - `WORLDINFO_FORCE_ACTIVATE` (world-info.js:1020) seeds
- *     `WorldInfoBuffer.externalActivations`, which the scan consults at :4886 —
+ *   - `WORLDINFO_FORCE_ACTIVATE` (world-info.js:1030) seeds
+ *     `WorldInfoBuffer.externalActivations`, which the scan consults at :5137 —
  *     ahead of the keyword match, so a forced entry needs no keyword.
  *   - `resetExternalEffects()` runs at the end of *every* `checkWorldInfo`
- *     (:5275), so the push is good for exactly one generation and has to be
+ *     (:5518), so the push is good for exactly one generation and has to be
  *     repeated each turn.
  *   - The generate interceptor is the only hook that runs late enough to know the
- *     turn is real and early enough to beat the scan: script.js:4564 against
- *     :4635. Dry runs skip interceptors entirely (:4562), and WORLD_INFO_ACTIVATED
- *     is not emitted on them (:900), so neither path can pollute the set.
+ *     turn is real and early enough to beat the scan: script.js:4768 against
+ *     :4839. Dry runs skip interceptors entirely (:4766), and WORLD_INFO_ACTIVATED
+ *     is not emitted on them (:910), so neither path can pollute the set.
  *
  * Held lore prints as a queue: in the order it arrived, with anything new at the end
- * (docs/decisions.md D-0112). `WORLDINFO_SCAN_DONE` (:5175) is where that is set. It
+ * (docs/decisions.md D-0112). `WORLDINFO_SCAN_DONE` (:5418) is where that is set. It
  * fires after ST has settled groups and budget on the author's `order`, and before the
- * sort that decides printing (:5203).
+ * sort that decides printing (:5446).
  *
  * Cairn never breaks the chat (CLAUDE.md §4.17): every path here degrades to
  * "let ST do what it would have done anyway".
@@ -47,7 +47,7 @@ import { countTokens } from "../util/tokens.js";
 import { debug, toastOnce, warn } from "../util/log.js";
 
 /**
- * Our injection key. `getExtensionPrompt` sorts the keys (public/script.js:3310),
+ * Our injection key. `getExtensionPrompt` sorts the keys (public/script.js:3440),
  * so this name decides where the block sits among other injections at the same
  * position — it is not the same slot qvink's `qvink_memory_short` held, and the
  * inspector's locate.js is what shows the difference (docs/decisions.md D-0027).
@@ -90,7 +90,7 @@ export function createInjector(
    * What the next finished prompt must carry: set when this generation parked a block
    * and held messages back, and taken once by the observer's guard. Raw and quiet
    * generations reach the same prompt hooks without passing through here
-   * (public/script.js:4031, :4037), so only a generation we planned can set it.
+   * (public/script.js:4190, :4196), so only a generation we planned can set it.
    * @type {{blanked: number}|null}
    */
   let expected = null;
@@ -111,19 +111,31 @@ export function createInjector(
   }
 
   /**
-   * Print held lore in queue order (world-info.js:5175). Fires once per scan pass, dry
+   * Print held lore in queue order (world-info.js:5418). Fires once per scan pass, dry
    * runs included; `activated.entries` is ST's live Map, and placing twice is a no-op.
+   * On the last pass, new lore that does not fit beside the held set is turned away.
    */
-  function onWorldInfoScanned(scan) {
+  async function onWorldInfoScanned(scan) {
     if (!enabled) return;
     try {
       remembered.place(scan?.activated?.entries?.values());
     } catch (err) {
       warn("Failed to order the held World Info; it prints in the book's own order.", err);
     }
+    if (!forced || scan?.state?.next) return;
+    try {
+      const context = getContext();
+      const refused = await remembered.admit(scan?.activated?.entries, {
+        budget: scan?.budget?.current,
+        sizeOf: (text) => countTokens(context, text),
+      });
+      if (refused) debug(`World Info: ${refused} new entries did not fit beside the held lore.`);
+    } catch (err) {
+      warn("Failed to fit new World Info beside the held lore; it may run over its budget.", err);
+    }
   }
 
-  /** A saved book invalidates our snapshot of it (world-info.js:4160). */
+  /** A saved book invalidates our snapshot of it (world-info.js:4425). */
   function onWorldInfoUpdated(name) {
     try {
       const dropped = remembered.forget(name);
@@ -135,18 +147,18 @@ export function createInjector(
 
   /**
    * ST's generate interceptor — `(chat, contextSize, abort, type)`,
-   * extensions.js:2037. `chat` is read to place the state and never written to or
+   * extensions.js:2057. `chat` is read to place the state and never written to or
    * copied, which is how the no-clone rule (DESIGN.md §9) is kept.
    */
   async function intercept(chat, _contextSize, _abort, type) {
     forced = false;
     // `running` is checked here and not only at registration: ST resolves the
-    // interceptor off globalThis for the life of the page (extensions.js:2035),
+    // interceptor off globalThis for the life of the page (extensions.js:2055),
     // so switching Cairn off has to be honoured at call time or it keeps
     // writing to the prompt after being told to stop.
     //
     // A quiet prompt is someone else's utility call, not the roleplay turn
-    // whose prefix we are protecting (vectors does the same, its index.js:778).
+    // whose prefix we are protecting (vectors does the same, its index.js:807).
     if (!running || type === "quiet") return;
 
     expected = null;
@@ -287,7 +299,7 @@ export function createInjector(
     }
   }
 
-  /** public/script.js:8926 — (key, value, position, depth, scan, role). */
+  /** public/script.js:9330 — (key, value, position, depth, scan, role). */
   function park({ text, placement }) {
     const { setExtensionPrompt } = getContext();
     setExtensionPrompt(
@@ -307,15 +319,15 @@ export function createInjector(
    *
    * `Symbol.for('ignore')` on `message.extra` (public/scripts/constants.js:25)
    * blanks a message in both prompt paths — text completion at
-   * public/script.js:5841 and chat completion at public/scripts/openai.js:584 —
+   * public/script.js:6079 and chat completion at public/scripts/openai.js:588 —
    * without changing the chat's length.
    *
    * Written **in place, through the live chat**, never through the array the
    * interceptor is handed (DESIGN.md §9). Two reasons, and the second is a trap:
    * ST's `coreChat` entries are fresh objects that share `extra` by reference
-   * (public/script.js:4525), so writing to the live message reaches them; and
+   * (public/script.js:4728), so writing to the live message reaches them; and
    * `coreChat` is a *filtered* copy whose own `index` field counts the filtered
-   * array (:4496, :4525), so a system message anywhere earlier in the chat
+   * array (:4666-4678, :4728), so a system message anywhere earlier in the chat
    * shifts it away from ours. Indexes here are the live chat's own.
    *
    * Every message we flagged is written every turn, set or cleared. The flag

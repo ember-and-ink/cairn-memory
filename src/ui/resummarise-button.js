@@ -84,7 +84,7 @@ const BUTTONS = [
  */
 export function installResummariseButton(summarizer) {
   try {
-    // ST clones `#message_template .mes` for every message (public/script.js:448).
+    // ST clones `#message_template .mes` for every message (public/script.js:473).
     const menu = document.querySelector("#message_template .mes_buttons .extraMesButtons");
     const chat = document.getElementById("chat");
     if (!menu || !chat) return;

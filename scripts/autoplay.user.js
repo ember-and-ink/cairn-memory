@@ -12,8 +12,8 @@
 // Dev harness, not shipped: manifest.json does not load it. See docs/development.md.
 //
 // A turn is `/impersonate await=true` (ST writes the generated user line into
-// #send_textarea, public/script.js:5524) then a click on #send_but, which is the
-// same path a hand-played turn takes (public/script.js:11160). Both generations run
+// #send_textarea, public/script.js:5764) then a click on #send_but, which is the
+// same path a hand-played turn takes (public/script.js:11651). Both generations run
 // Cairn's interceptor, so an N-turn run logs ~2N generations.
 
 (function () {
@@ -41,7 +41,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const ctx = () => globalThis.SillyTavern.getContext();
 
-  /** ST sets this for the life of a generation (public/script.js:7088). */
+  /** ST sets this for the life of a generation (public/script.js:7327). */
   const isBusy = () => document.body.dataset.generating === "true";
 
   async function waitFor(pred, timeoutMs, label) {

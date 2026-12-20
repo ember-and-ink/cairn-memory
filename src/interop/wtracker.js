@@ -8,7 +8,7 @@
 /**
  * The two state writers Cairn stands aside for (D-0046). Folders are the ones
  * their repositories clone into, under ST's `third-party/` prefix
- * (src/endpoints/extensions.js:518). Interceptor names are from their manifests:
+ * (src/endpoints/extensions.js:583). Interceptor names are from their manifests:
  * WTrackerLite's manifest.json, and WTracker's at github.com/bmen25124/SillyTavern-WTracker.
  */
 export const WTRACKERS = Object.freeze([
@@ -27,8 +27,8 @@ export const WTRACKERS = Object.freeze([
 /**
  * Which state writer is loaded, if any: a second one in the prompt is what this
  * project exists to end. Loaded means its interceptor is defined, which only its
- * running code does (ST calls it by that name, public/scripts/extensions.js:2035),
- * or its manifest is installed and not disabled (:524, :626). Its settings are
+ * running code does (ST calls it by that name, public/scripts/extensions.js:2055),
+ * or its manifest is installed and not disabled (:536, :638). Its settings are
  * never read: they outlive it (docs/decisions.md D-0040).
  *
  * @param {StContext} context SillyTavern.getContext()

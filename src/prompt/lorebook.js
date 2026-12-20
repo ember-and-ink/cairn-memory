@@ -12,8 +12,8 @@
  * Activated entries that share an `order` value.
  *
  * ST sorts activated entries with one key and no tiebreak —
- * `sortFn = (a, b) => b.order - a.order` (world-info.js:88, applied at :4610 for
- * scan order and :5203 for prompt order). `Array.prototype.sort` is stable, so
+ * `sortFn = (a, b) => b.order - a.order` (world-info.js:98, applied at :4875 for
+ * scan order and :5446 for prompt order). `Array.prototype.sort` is stable, so
  * tied entries keep the order of the Map they arrived in, which is *activation*
  * order: whichever keyword happened to match first. That is chat-dependent, so a
  * tied block reshuffles itself every turn even when the identical set of entries
@@ -66,8 +66,8 @@ export function assessOrdering(entries) {
 }
 
 /**
- * ST keys an external activation by `${world}.${uid}` (world-info.js:412, set at
- * :1025) and ignores outright any entry missing either field (:1022). Using the
+ * ST keys an external activation by `${world}.${uid}` (world-info.js:422, set at
+ * :1035) and ignores outright any entry missing either field (:1032). Using the
  * same key means a held entry round-trips through force-activate unchanged.
  *
  * @param {StWorldInfoEntry|null|undefined} entry
@@ -82,27 +82,21 @@ export function entryKey(entry) {
 
 /**
  * Where held entries start printing. Far below any `order` a book uses (default 100,
- * world-info.js:4092), so whatever is new this turn prints after all of them.
+ * world-info.js:4355), so whatever is new this turn prints after all of them.
  */
 const QUEUE_START = -1_000_000;
-
-/** `world_info_position.outlet` (world-info.js:863), the one position ST prints highest `order` first. */
-const OUTLET = 7;
 
 /**
  * Activated entries in the order they reach the prompt.
  *
- * ST sorts by `order`, highest first (world-info.js:5203), then `unshift`s each entry
- * into its position's list (:5214), so the lowest `order` prints first and ties come out
- * reversed. Outlets `push` instead (:5254). Positions never mix, so listing outlets last
- * says nothing about where they land.
+ * ST sorts by `order`, highest first (world-info.js:5446), then `unshift`s each entry
+ * into its position's list (:5457), so the lowest `order` prints first and ties come out
+ * reversed. Outlets do the same since ST 1.20 (:5497, docs/decisions.md D-0113).
  *
  * @param {StWorldInfoEntry[]} entries From WORLD_INFO_ACTIVATED.
  */
 export function printOrder(entries) {
-  const sorted = [...(entries ?? [])].sort((a, b) => (b?.order ?? 0) - (a?.order ?? 0));
-  const isOutlet = (entry) => entry?.position === OUTLET;
-  return [...sorted.filter((entry) => !isOutlet(entry)).reverse(), ...sorted.filter(isOutlet)];
+  return [...(entries ?? [])].sort((a, b) => (b?.order ?? 0) - (a?.order ?? 0)).reverse();
 }
 
 /** The author's `order`, for an entry that may be printing at its place in the queue instead. */
@@ -110,7 +104,7 @@ export function bookOrder(entry) {
   return entry?.cairnBookOrder ?? entry?.order;
 }
 
-/** An entry's inclusion groups, split as ST splits them (world-info.js:5392). */
+/** An entry's inclusion groups, split as ST splits them (world-info.js:5635). */
 function groupsOf(entry) {
   return String(entry?.group ?? "")
     .split(/,\s*/)
@@ -121,18 +115,22 @@ function groupsOf(entry) {
  * The copy of a held entry that gets forced, settled against its inclusion group.
  *
  * ST lets one entry per group into the prompt and picks by weighted random roll
- * (world-info.js:5451-5473), and forcing an entry does not exempt it. So a held entry
+ * (world-info.js:5694-5716), and forcing an entry does not exempt it. So a held entry
  * was re-rolled every turn against whichever rivals the scan matched (D-0112).
  *
  *   - Between rebuilds it is marked as the group's priority entry, which wins without a
- *     roll (:5444). An author's own priority entry with a higher `order` still beats it.
+ *     roll (:5687). An author's own priority entry with a higher `order` still beats it.
  *   - At a rebuild it weighs nothing, so any rival the scan matched beats it, and it
- *     stays when there is none (:5438).
+ *     stays when there is none (:5681).
  *
- * Group scoring would drop it before either applied (:5313), so it opts out.
+ * Group scoring would drop it before either applied (:5556), so it opts out.
+ *
+ * It also skips ST's budget check, which since ST 1.20 walks forced entries in the book's
+ * order along with everything else (:5244), so new lore could push held lore out. `admit`
+ * counts held lore first instead (docs/decisions.md D-0113).
  */
-function settleGroup(entry, yielding) {
-  const copy = { ...entry, cairnBookOrder: entry.order };
+function settle(entry, yielding) {
+  const copy = { ...entry, cairnBookOrder: entry.order, ignoreBudget: true };
   if (!groupsOf(entry).length) return copy;
   return yielding
     ? { ...copy, useGroupScoring: false, groupOverride: false, groupWeight: 0 }
@@ -145,9 +143,9 @@ function settleGroup(entry, yielding) {
  *
  * The holder is add-only, so it only grows. ST caps the block at
  * `world_info_budget` percent of the max prompt, optionally capped absolutely by
- * `world_info_budget_cap` (world-info.js:4736-4741). Once the held set passes
+ * `world_info_budget_cap` (world-info.js:5002-5007). Once the held set passes
  * that budget ST drops the tail itself — but it decides where the tail starts
- * from a running token count taken *during* the scan (:5061), so the boundary
+ * from a running token count taken *during* the scan (:5304), so the boundary
  * entry moves turn to turn and the block below it is rewritten each time. That
  * is D-0023's failure one level up: a set that never really changed, rebuilding
  * the prompt anyway.
@@ -159,17 +157,15 @@ function settleGroup(entry, yielding) {
  * Mirrors ST's own arithmetic rather than inventing one:
  *
  *   - `ignoreBudget` entries are kept whatever happens and cost nothing against
- *     the budget — ST adds them on top (:5061, :5669).
- *   - The rest are walked highest `order` first (`sortFn`, :88), and the first
+ *     the budget — ST adds them on top (:5304, :5912).
+ *   - The rest are walked highest `order` first (`sortFn`, :98), and the first
  *     one whose running total *reaches* the budget takes everything after it
  *     with it, because ST adds an entry's content to the running count before
- *     testing it (:5059-5061) so a pass cannot recover once it overflows.
+ *     testing it (:5302-5304) so a pass cannot recover once it overflows.
  *
- * The tiebreak is first-activation order, which is ours and not ST's: ST scores
- * every forced entry -1 and falls back to its walk over `sortedEntries`
- * (:5002), which we cannot see from here. It does not need to match. ST still
- * governs what reaches the prompt; this only decides what we stop forcing, and
- * an order that never changes between turns is the property we want.
+ * The tiebreak is first-activation order, which is ours and not ST's: ST falls back
+ * to its walk over `sortedEntries` (:5244), which we cannot see from here. It does
+ * not need to match: an order that never changes between turns is the property we want.
  *
  * Pure: `sizeOf` is injected.
  *
@@ -188,32 +184,36 @@ export async function trimToBudget({ entries, budget, sizeOf }) {
     .filter(({ entry }) => !entry?.ignoreBudget)
     .sort((a, b) => (b.entry?.order ?? 0) - (a.entry?.order ?? 0) || a.arrival - b.arrival);
 
-  const dropped = new Set();
-  /** What the kept set weighs — the running total *before* the one that overflowed. */
-  let tokens = 0;
-  let running = 0;
-  let overflowed = false;
-
-  for (const { entry } of ranked) {
-    if (overflowed) {
-      dropped.add(entry);
-      continue;
-    }
-    // ST counts the entry plus the newline it joins on (:5059).
-    running += await sizeOf(`${entry?.content ?? ""}\n`);
-    if (running >= budget) {
-      overflowed = true;
-      dropped.add(entry);
-    } else {
-      tokens = running;
-    }
-  }
+  const { dropped, tokens } = await fill({
+    entries: ranked.map(({ entry }) => entry),
+    budget,
+    sizeOf,
+  });
 
   return {
     kept: held.filter((entry) => !dropped.has(entry)),
     dropped: held.filter((entry) => dropped.has(entry)),
     tokens,
   };
+}
+
+/**
+ * Walk entries into a budget in the order given. The first one to reach it is dropped with
+ * everything after it. `tokens` is what the kept ones weigh, `used` included.
+ *
+ * @param {{entries: StWorldInfoEntry[], budget: number, used?: number,
+ *          sizeOf: (text: string) => Promise<number>}} input
+ * @returns {Promise<{dropped: Set<StWorldInfoEntry>, tokens: number}>}
+ */
+async function fill({ entries, budget, used = 0, sizeOf }) {
+  let tokens = used;
+  for (const [index, entry] of entries.entries()) {
+    // ST counts the entry plus the newline it joins on (:5302).
+    const running = tokens + (await sizeOf(`${entry?.content ?? ""}\n`));
+    if (running >= budget) return { dropped: new Set(entries.slice(index)), tokens };
+    tokens = running;
+  }
+  return { dropped: new Set(), tokens };
 }
 
 /**
@@ -232,11 +232,11 @@ export async function trimToBudget({ entries, budget, sizeOf }) {
  * easy to get wrong:
  *
  *   - ST substitutes the forced object for the book's own
- *     (`activatedNow.add(buffer.getExternallyActivated(entry))`, world-info.js:4888),
+ *     (`activatedNow.add(buffer.getExternallyActivated(entry))`, world-info.js:5139),
  *     so a `{world, uid}` stub would evict the very content it was meant to keep.
- *   - Entries from WORLD_INFO_ACTIVATED (:901) have already been through the
+ *   - Entries from WORLD_INFO_ACTIVATED (:911) have already been through the
  *     scan: decorators parsed back out of `content` and `world` attached
- *     (:4629, :4535). Raw entries read from the book file have neither.
+ *     (:4894, :4800). Raw entries read from the book file have neither.
  *
  * Pure: no ST, no DOM, no network.
  */
@@ -291,13 +291,13 @@ export function createRememberedSet() {
      *        where a group may change its entry (docs/decisions.md D-0067).
      */
     toForce({ yielding = false } = {}) {
-      return [...held.values()].map((entry) => settleGroup(entry, yielding));
+      return [...held.values()].map((entry) => settle(entry, yielding));
     },
 
     /**
      * Give each held entry its place in the queue, just before ST sorts for printing.
      * Not done on the forced copies: ST also reads `order` to settle a contest between
-     * two priority entries (world-info.js:5444), and that one is the author's.
+     * two priority entries (world-info.js:5687), and that one is the author's.
      *
      * @param {Iterable<StWorldInfoEntry>} activated ST's live entries, changed in place.
      */
@@ -307,8 +307,35 @@ export function createRememberedSet() {
         const slot = slots.get(entryKey(entry) ?? "");
         if (slot === undefined) continue;
         entry.cairnBookOrder ??= entry.order;
-        entry.order = entry.position === OUTLET ? -slot : slot;
+        entry.order = slot;
       }
+    },
+
+    /**
+     * Turn away new lore that does not fit beside what is held (docs/decisions.md D-0113).
+     * Held lore is counted first, so a newcomer that does not fit stays out instead of evicting it.
+     *
+     * Only for the last scan pass: an entry removed earlier would match again on the next.
+     *
+     * @param {Map<string, StWorldInfoEntry>} activated ST's live Map, changed in place.
+     * @param {{budget: number, sizeOf: (text: string) => Promise<number>}} input
+     * @returns {Promise<number>} How many were turned away.
+     */
+    async admit(activated, { budget, sizeOf }) {
+      if (!Number.isFinite(budget) || budget <= 0) return 0;
+      const all = [...(activated?.values() ?? [])];
+      const newcomers = all.filter((entry) => !held.has(entryKey(entry)) && !entry.ignoreBudget);
+      if (!newcomers.length) return 0;
+
+      let used = 0;
+      for (const entry of all) {
+        // The held original, because the forced copy always ignores the budget.
+        const original = held.get(entryKey(entry));
+        if (original && !original.ignoreBudget) used += await sizeOf(`${entry.content ?? ""}\n`);
+      }
+      const { dropped } = await fill({ entries: newcomers, budget, used, sizeOf });
+      for (const [key, entry] of activated) if (dropped.has(entry)) activated.delete(key);
+      return dropped.size;
     },
 
     /**
@@ -316,7 +343,7 @@ export function createRememberedSet() {
      *
      * A held object is a snapshot and nothing refreshes it while we keep
      * forcing it — the book's own entry never reaches the scan again. So an
-     * edit to a book (WORLDINFO_UPDATED, world-info.js:4160) invalidates
+     * edit to a book (WORLDINFO_UPDATED, world-info.js:4425) invalidates
      * that book. One rebuild on an edit is the right price for not serving
      * the author stale text.
      *

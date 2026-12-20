@@ -311,7 +311,7 @@ describe("the ordering invariant (DESIGN.md §6)", () => {
 });
 
 describe("rollback", () => {
-  it("does not take the state from a reply a swipe is replacing (public/script.js:4498)", async () => {
+  it("does not take the state from a reply a swipe is replacing (public/script.js:4670)", async () => {
     const chat = makeChat(4);
     putState(chat, 1, PIER);
     putState(chat, 3, DECK);
@@ -349,7 +349,7 @@ describe("rollback", () => {
 
   it("a branch takes the newest valid state at or before the cut, at its own depth", async () => {
     const chat = playedChat();
-    // bookmarks.js:173 — a branch copies the messages it keeps, `extra` and all.
+    // bookmarks.js:184 — a branch copies the messages it keeps, `extra` and all.
     const branch = structuredClone(chat.slice(0, 3));
     const { context, generate } = harness({ chat: branch });
 
@@ -492,7 +492,7 @@ describe("when no state is placed", () => {
 });
 
 describe("on a continue", () => {
-  it("a state on the message being continued goes above it (public/script.js:5665)", async () => {
+  it("a state on the message being continued goes above it (public/script.js:5903)", async () => {
     const chat = makeChat(4);
     putState(chat, 3, DECK);
     const { context, generate } = harness({ chat });

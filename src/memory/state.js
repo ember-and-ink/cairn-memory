@@ -60,8 +60,8 @@ export function lastSeen(chat, through, names = []) {
  * its message.
  *
  * `promptChat` is the interceptor's `coreChat`: hidden messages filtered out
- * (public/script.js:4496), the last popped on a swipe (:4498), and each entry a
- * fresh object sharing `extra` with the live chat (:4525). So messages are matched
+ * (public/script.js:4666-4678), the last popped on a swipe (:4670), and each entry a
+ * fresh object sharing `extra` with the live chat (:4728). So messages are matched
  * by `extra` identity, never by index, and a swiped-away reply is simply not there.
  *
  * @param {StMessage[]} chat The live chat. Read only.
@@ -153,7 +153,7 @@ export function stateJobAt(chat, index) {
  * Where to write a finished job's state, or -1 when the reply must be discarded:
  * the message is gone, or anything in the range it read has changed — an edit, a
  * hide, a deletion, or a swipe, which keeps `extra` and replaces `mes`
- * (public/script.js:6671-6684). A message after the range does not matter.
+ * (public/script.js:6910-6922). A message after the range does not matter.
  *
  * @param {StMessage[]} chat The live chat, as it is now.
  * @param {{message: StMessage, read: number, hash: string}} job

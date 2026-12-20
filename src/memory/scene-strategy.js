@@ -59,7 +59,7 @@ export const perMessage = {
    * @param {Array<string|{text: string}>} request.history The scenes just before it, oldest first.
    * @param {string} [request.template] The `summaryPrompt` setting, raw.
    * @param {(text: string) => string} [request.expand] ST's `substituteParams`
-   *        (public/scripts/st-context.js:163), applied to the template only.
+   *        (public/scripts/st-context.js:202), applied to the template only.
    * @returns {{messages: Array<{role: string, content: string}>, maxTokens: number,
    *            prompt: string, fallback: boolean}} `prompt` is stored as `scene.prompt`.
    */
@@ -96,7 +96,7 @@ const FINISHED = /[.!?…。！？]["'”’»)\]*]*$/;
 
 /**
  * Clean a reply into one paragraph, or reject it. ST returns no finish reason
- * (public/scripts/custom-request.js:60), so an unfinished last sentence is the
+ * (public/scripts/custom-request.js:61), so an unfinished last sentence is the
  * truncation check. A refusal worded in a way `looksLikeRefusal` misses is stored — the
  * known weakness in docs/decisions.md D-0037.
  *

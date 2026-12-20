@@ -72,7 +72,7 @@ describe("the World Info holder", () => {
   });
 
   it("re-forces every turn, because ST clears the forced set after each scan", async () => {
-    // world-info.js:5275 — resetExternalEffects() runs at the end of every
+    // world-info.js:5518 — resetExternalEffects() runs at the end of every
     // checkWorldInfo, so a holder that pushed once would hold for one turn.
     await harness.engine.generate({ window: SEEDED });
 
@@ -92,7 +92,7 @@ describe("the World Info holder", () => {
   });
 
   it("holds the scanned entry, not a stub, so content survives", async () => {
-    // world-info.js:4888 substitutes our object for the book's own, so a
+    // world-info.js:5139 substitutes our object for the book's own, so a
     // {world, uid} stub would evict the content it was meant to preserve.
     await harness.engine.generate({ window: SEEDED });
 
@@ -124,7 +124,7 @@ describe("the World Info holder", () => {
 describe("the holder and the rest of ST", () => {
   it("releases a book when it is edited, so the author sees their change", async () => {
     // A held object is a snapshot and the book's own entry never reaches the
-    // scan again while we force ours (world-info.js:4160 → src/prompt/lorebook.js).
+    // scan again while we force ours (world-info.js:4425 → src/prompt/lorebook.js).
     const { context, book, engine, injector } = setup();
 
     await engine.generate({ window: SEEDED });
@@ -154,8 +154,8 @@ describe("the holder and the rest of ST", () => {
   });
 
   it("learns nothing from a dry run and forces nothing into one", async () => {
-    // Interceptors are skipped on dry runs (script.js:4562) and
-    // WORLD_INFO_ACTIVATED is not emitted (:900), so neither can pollute us.
+    // Interceptors are skipped on dry runs (script.js:4766) and
+    // WORLD_INFO_ACTIVATED is not emitted (:910), so neither can pollute us.
     const { engine, injector } = setup();
 
     await engine.generate({ window: SEEDED, dryRun: true });
@@ -232,7 +232,7 @@ describe("the holder and the rest of ST", () => {
 describe("the holder when Cairn is switched off", () => {
   it("stops forcing, not just listening", async () => {
     // ST holds the interceptor off globalThis for the life of the page
-    // (extensions.js:2035), so `stop()` has to be honoured at call time.
+    // (extensions.js:2055), so `stop()` has to be honoured at call time.
     const { engine, injector } = setup();
 
     await engine.generate({ window: SEEDED });
@@ -300,7 +300,7 @@ function withMemory({ chat, plan = makePlan() } = {}) {
 }
 
 /**
- * ST's `coreChat` (public/script.js:4496-4528): system messages filtered out,
+ * ST's `coreChat` (public/script.js:4666-4733): system messages filtered out,
  * then each entry rebuilt as `{...chatItem, index}` — a fresh object that shares
  * `extra` by reference, carrying an index that counts the *filtered* array.
  */
@@ -363,7 +363,7 @@ describe("writing the memory block", () => {
 
     expect(chat[4].extra[IGNORE]).toBe(true);
     // ...and the entry ST will actually render sees it, because `extra` is
-    // shared by reference (public/script.js:4525).
+    // shared by reference (public/script.js:4728).
     expect(core.find((entry) => entry.mes === "line 4").extra[IGNORE]).toBe(true);
     expect(core.filter((entry) => entry.extra[IGNORE]).length).toBe(1);
   });
@@ -509,7 +509,7 @@ describe("the memory block when Cairn is switched off", () => {
  * purpose: the engine deliberately does not model the token budget
  * (test/mocks/world-info.js), and recursion in a budget-free scan pulls every
  * trimmed entry straight back in — which is exactly what ST's own
- * `!token_budget_overflowed` guard (world-info.js:5097) stops it doing.
+ * `!token_budget_overflowed` guard (world-info.js:5340) stops it doing.
  *
  * The book's entries weigh 15, 13, 16, 14, 13 and 13 tokens at the mock
  * tokenizer's four characters each, in descending `order`, so a budget of 50
@@ -690,7 +690,7 @@ describe("the order of the interceptor's writes", () => {
 
 /**
  * What the guard is told to look for (docs/decisions.md D-0111). Raw and quiet generations
- * reach the same prompt hooks (public/script.js:4031, :4037), so only a generation that
+ * reach the same prompt hooks (public/script.js:4190, :4196), so only a generation that
  * came through here may ask for a block, and only once.
  */
 describe("the block the guard expects", () => {

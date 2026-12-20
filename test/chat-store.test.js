@@ -522,7 +522,7 @@ describe("reading a state back", () => {
     expect(readState(chat, 4).status).toBe("valid");
   });
 
-  /** A new swipe keeps `extra` and replaces `mes` (public/script.js:6671-6684). */
+  /** A new swipe keeps `extra` and replaces `mes` (public/script.js:6910-6922). */
   it("is stale on a new swipe of its message, and valid again when swiped back", () => {
     const chat = storeV2Chat();
     const reply = chat[1];

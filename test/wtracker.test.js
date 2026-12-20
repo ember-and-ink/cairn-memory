@@ -21,7 +21,7 @@ describe("standing aside for WTracker", () => {
     },
   );
 
-  it("ignores an installed but disabled one, which ST never loads (public/scripts/extensions.js:626)", () => {
+  it("ignores an installed but disabled one, which ST never loads (public/scripts/extensions.js:638)", () => {
     const context = createContext({ extensions: WTRACKERS.map((tracker) => tracker.extension) });
     context.extensionSettings.disabledExtensions.push(
       ...WTRACKERS.map((tracker) => tracker.extension),

@@ -113,7 +113,7 @@ export const indexBatch = {
    *        batch's overlap with the last one.
    * @param {string} [request.template] The `indexPrompt` setting, raw.
    * @param {(text: string) => string} [request.expand] ST's `substituteParams`
-   *        (public/scripts/st-context.js:163), applied to the template only.
+   *        (public/scripts/st-context.js:202), applied to the template only.
    * @returns {{messages: Array<{role: string, content: string}>, maxTokens: number,
    *            prompt: string, count: number, fallback: boolean}}
    *          `prompt` is stored as `index.prompt`.

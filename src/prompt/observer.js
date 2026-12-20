@@ -23,8 +23,8 @@ const DEFAULT_HISTORY = 20;
 /**
  * Takes a *getter*, not a context. `SillyTavern.getContext()` returns a snapshot:
  * `extensionPrompts` and `chatMetadata` are reassigned by ST (`extension_prompts = {}`
- * in clearChat, public/script.js:1590; `chat_metadata` in ten places including
- * updateChatMetadata, :8979) and `maxContext` is a copied number. A context held
+ * in clearChat, public/script.js:1653; `chat_metadata` in ten places including
+ * updateChatMetadata, :9383) and `maxContext` is a copied number. A context held
  * across turns silently goes stale — which is exactly how the inspector came to
  * report zero injections while qvink was visibly injecting.
  *
@@ -153,7 +153,7 @@ export function createObserver(
   }
 
   /**
-   * Text completion — `{prompt, dryRun}`, public/script.js:5243.
+   * Text completion — `{prompt, dryRun}`, public/script.js:5447.
    * We read `eventData.prompt` and never assign to it.
    */
   async function onTextCompletion(eventData) {
@@ -166,7 +166,7 @@ export function createObserver(
   }
 
   /**
-   * Chat completion — `{chat, dryRun}`, public/scripts/openai.js:1619.
+   * Chat completion — `{chat, dryRun}`, public/scripts/openai.js:1623.
    * `eventData.chat` is ST's live array. We read it in place: no clone, no
    * write-back (docs/decisions.md, Lessons).
    */
@@ -180,7 +180,7 @@ export function createObserver(
   }
 
   /**
-   * World Info activations — public/scripts/world-info.js:902. Emitted after
+   * World Info activations — public/scripts/world-info.js:912. Emitted after
    * placement is already decided, so this is accounting, not interception.
    */
   function onWorldInfoActivated(entries) {

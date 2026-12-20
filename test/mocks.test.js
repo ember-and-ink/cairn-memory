@@ -40,7 +40,7 @@ describe("SillyTavern mock", () => {
     expect(b.extra).toEqual({});
   });
 
-  it("builds the interceptor's chat as ST does: filtered, popped on a swipe, extra shared (public/script.js:4496-4527)", () => {
+  it("builds the interceptor's chat as ST does: filtered, popped on a swipe, extra shared (public/script.js:4666-4733)", () => {
     const chat = makeChat(4);
     chat[1].is_system = true;
     const core = makeCoreChat(chat);
@@ -51,7 +51,7 @@ describe("SillyTavern mock", () => {
     expect(makeCoreChat(chat, { type: "swipe" })).toHaveLength(2);
   });
 
-  it("swipes as ST does: a new swipe keeps extra, swiping back restores a clone (:6676, :7015)", () => {
+  it("swipes as ST does: a new swipe keeps extra, swiping back restores a clone (:6914, :7254)", () => {
     const message = makeMessage({ mes: "First reply.", extra: { cairn: { v: 2 } } });
     const extra = message.extra;
 
@@ -92,7 +92,7 @@ describe("SillyTavern mock", () => {
     });
   });
 
-  it("places in-chat prompts by depth from the end, as doChatInject does (public/script.js:5628-5676)", () => {
+  it("places in-chat prompts by depth from the end, as doChatInject does (public/script.js:5866-5914)", () => {
     const context = createContext({ chat: makeChat(3) });
     const core = makeCoreChat(context.chat);
     const history = (prompt) =>
@@ -105,7 +105,7 @@ describe("SillyTavern mock", () => {
 
     const prompt = assembleTextPrompt(context, core);
     expect(prompt.startsWith("Story string.\n\nBlock.\n")).toBe(true);
-    // System lands below user at the same depth: "most important go lower" (:5636).
+    // System lands below user at the same depth: "most important go lower" (:5874).
     expect(history(prompt)).toBe(
       "Wren: Wren says something at turn 0.\nAster: Aster answers at turn 1.\n" +
         "Wren: As Wren.\nOne.\nWren: Wren says something at turn 2.\nZero.\n",
@@ -113,7 +113,7 @@ describe("SillyTavern mock", () => {
     expect(core).toHaveLength(3);
   });
 
-  it("moves a depth-0 prompt above the last message on a continue (:5665), and blanks an ignored message (:5841)", () => {
+  it("moves a depth-0 prompt above the last message on a continue (:5903), and blanks an ignored message (:6079)", () => {
     const context = createContext({ chat: makeChat(3) });
     context.chat[0].extra[Symbol.for("ignore")] = true;
     context.setExtensionPrompt("zero", "Zero.", extension_prompt_types.IN_CHAT, 0);
@@ -126,7 +126,7 @@ describe("SillyTavern mock", () => {
     ).toBe("Aster: Aster answers at turn 1.\nZero.\nWren: Wren says something at turn 2.\n");
   });
 
-  it("collects a position as getExtensionPrompt does: sorted keys, trimmed, joined (:3301-3330)", () => {
+  it("collects a position as getExtensionPrompt does: sorted keys, trimmed, joined (:3431-3461)", () => {
     const prompts = {
       b: { value: " second ", position: 0, depth: 0, role: 0 },
       a: { value: "first", position: 0, depth: 0, role: 0 },
@@ -163,7 +163,7 @@ describe("SillyTavern mock", () => {
     expect(seen).toEqual([{ index: 4, type: "normal", present: true }]);
   });
 
-  it("emits each chat event with the text already changed, and the swipe or continue type (:5917, :6691, :6716, :8405)", async () => {
+  it("emits each chat event with the text already changed, and the swipe or continue type (:6155, :6929, :6954, :8807)", async () => {
     const context = createContext({ chat: makeChat(4) });
     const seen = [];
     const { MESSAGE_SENT, MESSAGE_RECEIVED, MESSAGE_EDITED } = context.eventTypes;
@@ -311,7 +311,7 @@ describe("memory-model mock", () => {
  * make a reserve that reads nothing look correct.
  */
 describe("card and World Info mocks", () => {
-  it("gives the card every field getCharacterCardFields returns (public/script.js:3476-3493)", () => {
+  it("gives the card every field getCharacterCardFields returns (public/script.js:3611-3628)", () => {
     const fields = createContext().getCharacterCardFields();
 
     for (const name of [
@@ -332,7 +332,7 @@ describe("card and World Info mocks", () => {
     }
   });
 
-  it("exposes power_user as ST does, not a copy (public/scripts/st-context.js:229)", () => {
+  it("exposes power_user as ST does, not a copy (public/scripts/st-context.js:268)", () => {
     const powerUser = makePowerUser();
     const context = createContext({ powerUser });
 
@@ -340,7 +340,7 @@ describe("card and World Info mocks", () => {
     expect(context.powerUserSettings.sysprompt.enabled).toBe(false);
   });
 
-  it("binds the World Info budget live, as `export let` does (world-info.js:73, :81)", async () => {
+  it("binds the World Info budget live, as `export let` does (world-info.js:83, :91)", async () => {
     const worldInfo = makeWorldInfoModule({ entries: makeBook(), budget: 25, budgetCap: 0 });
     expect(worldInfo.world_info_budget).toBe(25);
 
@@ -349,7 +349,7 @@ describe("card and World Info mocks", () => {
     expect(worldInfo.world_info_budget_cap).toBe(1_500);
   });
 
-  it("gives every lorebook entry the fields the scan filters on (:5669)", async () => {
+  it("gives every lorebook entry the fields the scan filters on (:5912)", async () => {
     for (const entry of await makeWorldInfoModule({ entries: makeBook() }).getSortedEntries()) {
       expect(entry).toHaveProperty("disable", false);
       expect(entry).toHaveProperty("ignoreBudget", false);

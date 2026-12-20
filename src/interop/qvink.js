@@ -17,7 +17,7 @@ export const QVINK_LONG_INJECTION = "qvink_memory_long";
 
 /**
  * qvink's install folder, as its repository clones (github.com/qvink/SillyTavern-MessageSummarize),
- * under the prefix ST gives every user extension (src/endpoints/extensions.js:518).
+ * under the prefix ST gives every user extension (src/endpoints/extensions.js:583).
  */
 export const QVINK_EXTENSION = "third-party/SillyTavern-MessageSummarize";
 
@@ -36,8 +36,8 @@ export const QVINK_DEFAULTS = Object.freeze({
  *
  * Read from what it actually parked rather than from its settings: the parked
  * object is the thing ST collects, and `getExtensionPrompt` takes anything with a
- * matching position and a non-empty value (public/script.js:3310-3313). Its
- * "Macro Only" position is `extension_prompt_types.NONE` (-1, public/script.js:484),
+ * matching position and a non-empty value (public/script.js:3440-3443). Its
+ * "Macro Only" position is `extension_prompt_types.NONE` (-1, public/script.js:509),
  * which matches no collected position, so the value is parked and nothing places
  * it. That is the switch the handover asks for (its settings.html:244).
  *
@@ -53,8 +53,8 @@ export function qvinkInjecting(extensionPrompts) {
 
 /**
  * Whether qvink is loaded on this page. ST never loads a disabled extension
- * (public/scripts/extensions.js:626) and disabling one reloads the page (:490);
- * an uninstalled one has no manifest (:524). Its parked injections (its
+ * (public/scripts/extensions.js:638) and disabling one reloads the page (:502);
+ * an uninstalled one has no manifest (:536). Its parked injections (its
  * index.js:4004-4005, :4022-4023) count too, so an install under another folder
  * name is still seen once it has refreshed a chat.
  *

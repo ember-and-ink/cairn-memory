@@ -174,7 +174,7 @@ export const canonPick = {
    * @param {number} request.slots How many facts to ask for, MIN_SLOTS to MAX_SLOTS.
    * @param {string} [request.template] The `canonPrompt` setting, raw.
    * @param {(text: string) => string} [request.expand] ST's `substituteParams`
-   *        (public/scripts/st-context.js:163), applied to the template only.
+   *        (public/scripts/st-context.js:202), applied to the template only.
    * @param {CarriedFact[]} [request.previous] The canon to carry forward, cited by row in
    *        this index (D-0090). Empty or absent asks from scratch, which is what a rebuild
    *        by hand does.

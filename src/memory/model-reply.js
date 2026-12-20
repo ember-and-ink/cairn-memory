@@ -59,7 +59,7 @@ export function straightQuotes(text) {
  * A span that fails is given one `repairJson` before it is skipped (D-0095).
  *
  * `unclosed` is a bracket still open when the reply ends — a cut-off reply, since ST
- * returns no finish reason (public/scripts/custom-request.js:60). A closer of the wrong
+ * returns no finish reason (public/scripts/custom-request.js:61). A closer of the wrong
  * kind is a malformed reply, not a cut-off one.
  *
  * @param {string} text

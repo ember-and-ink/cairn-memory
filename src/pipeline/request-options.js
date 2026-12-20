@@ -6,13 +6,13 @@
  * reasoning model spends its whole token budget thinking about them: on OpenRouter
  * that reasoning is hidden and billed, and the reply comes back empty or cut off.
  * So Cairn asks for none. ST forwards the override into the request body
- * (public/scripts/extensions/shared.js:460) ahead of the preset
- * (public/scripts/custom-request.js:605).
+ * (public/scripts/extensions/shared.js:505) ahead of the preset
+ * (public/scripts/custom-request.js:625).
  *
  * Pure: the context and profile come in.
  */
 
-/** The value ST itself sends to OpenRouter for "Minimum" with thoughts hidden (public/scripts/openai.js:2618-2620). */
+/** The value ST itself sends to OpenRouter for "Minimum" with thoughts hidden (public/scripts/openai.js:2626-2628). */
 export const NO_REASONING = "none";
 
 /**
@@ -48,7 +48,7 @@ export function memoryProfile(context, memoryProfileId) {
 
 /**
  * The chat completion source a profile sends to, as ST resolves it
- * (public/scripts/slash-commands.js:191, exposed at public/scripts/st-context.js:285).
+ * (public/scripts/slash-commands.js:192, exposed at public/scripts/st-context.js:341).
  *
  * @returns {string|null}
  */
@@ -60,7 +60,7 @@ export function profileSource(context, profile) {
 /**
  * The fields Cairn adds to a memory request's body. Only OpenRouter is asked:
  * its backend passes `reasoning_effort` on as `reasoning.effort`
- * (src/endpoints/backends/chat-completions.js:2349), while other sources forward it
+ * (src/endpoints/backends/chat-completions.js:2399), while other sources forward it
  * as it is and not every provider accepts `none`. A custom endpoint turns reasoning
  * off in its own request body, as the profile's preset already can.
  *
@@ -84,9 +84,9 @@ export const FICTION_FRAME =
 
 /**
  * A request's messages with the frame ahead of them as a system message. Chat completion
- * sends it as it is (public/scripts/extensions/shared.js:443); text completion formats it
- * as the instruct preset's system turn (public/scripts/custom-request.js:232,
- * public/scripts/instruct-mode.js:396-397).
+ * sends it as it is (public/scripts/extensions/shared.js:469); text completion formats it
+ * as the instruct preset's system turn (public/scripts/custom-request.js:233,
+ * public/scripts/instruct-mode.js:397-398).
  *
  * @param {Array<{role: string, content: string}>} messages
  * @param {boolean} [setting] The `fictionFrame` setting; only `false` leaves the frame out.
@@ -102,8 +102,8 @@ export function refusalKey(profile) {
 
 /**
  * Whether a failed request was refused as malformed. ST's server hands the browser only
- * the HTTP status text (src/endpoints/backends/chat-completions.js:2705-2710), wrapped
- * once more by `sendRequest` (public/scripts/extensions/shared.js:490), so the provider's
+ * the HTTP status text (src/endpoints/backends/chat-completions.js:2766-2771), wrapped
+ * once more by `sendRequest` (public/scripts/extensions/shared.js:535), so the provider's
  * own reason is not visible here — only that it was a 400.
  */
 export function isBadRequest(err) {

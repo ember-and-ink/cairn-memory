@@ -72,7 +72,7 @@ export function toast(message) {
 /**
  * An error that stays until the user dismisses it, for a failure that breaks Cairn rather
  * than degrading it. The caller decides how often. ST's own sticky toast is the precedent
- * (public/script.js:700).
+ * (public/script.js:728).
  *
  * @param {string} message
  */

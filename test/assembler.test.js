@@ -110,7 +110,7 @@ function handedOver(run, { length = 40 } = {}) {
   run.assembler.setOwnEnabled(true);
   run.context.extensionSettings.qvink_memory.exclude_messages_after_threshold = false;
   // "Macro Only" keeps the value and unplaces it
-  // (extension_prompt_types.NONE, public/script.js:484).
+  // (extension_prompt_types.NONE, public/script.js:509).
   run.context.setExtensionPrompt("qvink_memory_short", asQvinkWouldRender(readScenes(chat)), -1, 2);
   return run;
 }
@@ -399,7 +399,7 @@ describe("the block is Cairn's own, not a mirror of qvink", () => {
 /**
  * Where the block goes on each API (docs/decisions.md D-0111). On chat completion ST sends
  * every BEFORE_PROMPT and IN_PROMPT extension prompt into the Main Prompt — the filter at
- * public/scripts/openai.js:1454, then `injectToMain` at :1304-1307 — so the block must
+ * public/scripts/openai.js:1458, then `injectToMain` at :1308-1311 — so the block must
  * never carry either there.
  */
 describe("placing the block on each API", () => {
@@ -420,7 +420,7 @@ describe("placing the block on each API", () => {
 
   it("sits at the top of Chat History, deeper than any chat can be", () => {
     // ST splices an in-chat prompt past the oldest message when its depth exceeds the
-    // history (openai.js:867-868), and will not place one deeper than this (script.js:500).
+    // history (openai.js:871-872), and will not place one deeper than this (script.js:525).
     expect(CHAT_BLOCK_PLACEMENT).toEqual({
       position: extension_prompt_types.IN_CHAT,
       depth: MAX_INJECTION_DEPTH,
@@ -571,7 +571,7 @@ describe("handing the injection over", () => {
   });
 
   it("writes with qvink disabled, whatever its saved settings still say", async () => {
-    // A disabled extension is never loaded (public/scripts/extensions.js:626).
+    // A disabled extension is never loaded (public/scripts/extensions.js:638).
     const run = harness({
       settings: makeQvinkSettings({ exclude_messages_after_threshold: true }),
     });
@@ -809,7 +809,7 @@ describe("P2: a block read from qvink and Cairn together", () => {
     await run.write();
 
     // A branch is a structuredClone of the chat up to the message
-    // (public/scripts/bookmarks.js:173).
+    // (public/scripts/bookmarks.js:184).
     run.context.chat = structuredClone(run.context.chat.slice(0, 36));
     const plan = await run.write();
 

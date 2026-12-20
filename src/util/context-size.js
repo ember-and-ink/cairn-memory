@@ -1,11 +1,11 @@
 /**
  * How many tokens the prompt may actually occupy.
  *
- * ST already answers this: `getMaxPromptTokens` (public/script.js:5981) is the
+ * ST already answers this: `getMaxPromptTokens` (public/script.js:6219) is the
  * context window minus the reserved response length, which is the number the
  * memory cap is a share of (pipeline/budgeter.js), and not one
  * we should be re-deriving (CLAUDE.md §2.5).
- * `getContext()` does not expose it (st-context.js:115), so it comes from
+ * `getContext()` does not expose it (st-context.js:143), so it comes from
  * `script.js` the way every bundled extension imports it (util/st-modules.js).
  */
 import { debug, warn } from "./log.js";
@@ -69,7 +69,7 @@ export function estimateMaxPromptTokens(context) {
 
 /**
  * Text completion stops adding history once the count reaches the limit
- * (public/script.js:4920), so a prompt that lost its oldest messages ends just
+ * (public/script.js:5124), so a prompt that lost its oldest messages ends just
  * *under* the limit, not at it. Within this share of it is the flag.
  */
 export const NEAR_LIMIT_FRACTION = 0.95;

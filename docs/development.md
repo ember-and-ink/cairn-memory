@@ -221,15 +221,15 @@ and it ships with nothing.
 
 Install it in Tampermonkey, adjust `@match` if SillyTavern is not on port 8181,
 and keep **`@grant none`** — the script needs page context to reach
-`globalThis.SillyTavern` (`public/scripts/st-context.js:115`). An overlay appears
+`globalThis.SillyTavern` (`public/scripts/st-context.js:143`). An overlay appears
 bottom-right with the turn count, a settle delay and a Run/Pause toggle.
 
 One turn in `impersonate` mode is `/impersonate await=true`, which leaves the
-generated user line in `#send_textarea` (`public/script.js:5524`), then a click on
+generated user line in `#send_textarea` (`public/script.js:5764`), then a click on
 `#send_but`, which is the path a hand-played turn takes
-(`public/script.js:11160`). Completion is read from `chat.length` growing by two,
+(`public/script.js:11651`). Completion is read from `chat.length` growing by two,
 then from ST clearing `document.body.dataset.generating`
-(`public/script.js:7088`). `continue` mode runs `/continue await=true` instead.
+(`public/script.js:7327`). `continue` mode runs `/continue await=true` instead.
 
 Two things to hold in mind when reading the log afterwards:
 

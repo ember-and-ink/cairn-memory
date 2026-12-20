@@ -2,14 +2,14 @@
  * Who is writing into the prompt, and how much.
  *
  * ST parks every injection in `extension_prompts`, keyed by whoever set it
- * (public/scripts/st-context.js:152). Reading that tells us what Cairn will
+ * (public/scripts/st-context.js:191). Reading that tells us what Cairn will
  * eventually have to take over — and, today, who else is already writing
  * (DESIGN.md §10). Pure: give it the prompts object, get an accounting back.
  */
 import { SLUG } from "../constants.js";
 import { estimateTokens } from "../util/tokens.js";
 
-/** public/script.js:484 */
+/** public/script.js:509 */
 export const POSITION_NAMES = {
   "-1": "parked", // NONE — placed by macro, not automatically
   0: "in-prompt", // IN_PROMPT
@@ -83,7 +83,7 @@ export async function buildInventory(extensionPrompts, { countTokens = estimateT
       label,
       position: prompt.position,
       positionName: POSITION_NAMES[String(prompt.position)] ?? `unknown(${prompt.position})`,
-      // ST collects by position (public/script.js:3312); NONE reaches the
+      // ST collects by position (public/script.js:3442); NONE reaches the
       // prompt only through a macro, so it is listed but is not a writer.
       placed: Number(prompt.position) >= 0,
       depth: prompt.depth,

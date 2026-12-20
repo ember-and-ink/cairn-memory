@@ -69,6 +69,9 @@ about your accumulated memory, not our internals (CLAUDE.md §8.32).
 
 ### Changed
 
+- **Cairn now needs SillyTavern 1.20.0 or newer.** 1.20 changed how lorebook entries are
+  ordered, and Cairn follows the new order. On 1.19, held lore in an outlet prints newest first.
+
 - **Held lorebook entries keep their place.** New lore joins the end of the lorebook text
   instead of being sorted into the middle or the top, so what is already in the prompt stays
   put. Entries that share an inclusion group no longer swap at random from turn to turn: the

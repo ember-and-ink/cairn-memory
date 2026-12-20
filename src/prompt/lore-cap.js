@@ -2,7 +2,7 @@
  * The lorebook cap (docs/decisions.md D-0069, D-0098).
  *
  * SillyTavern already caps World Info absolutely — `world_info_budget_cap`,
- * `public/scripts/world-info.js:81` — and ships it at 0, meaning no cap, so the
+ * `public/scripts/world-info.js:91` — and ships it at 0, meaning no cap, so the
  * percentage budget is all that ever binds. On the P4 run's book that was 21.6%
  * of the prompt against a 25% default: it had never bound either. The lorebook
  * was the second largest reserve, larger than the card, and nothing was holding
@@ -18,7 +18,7 @@
  * it regardless, because the scan's budget is the only thing the scan obeys.
  *
  * **It persists, and that is the deal.** `updateWorldInfoSettings` ends in
- * `saveSettingsDebounced()` (`:819`, `:852`), and the setting is global rather
+ * `saveSettingsDebounced()` (`:829`, `:862`), and the setting is global rather
  * than per-chat, so unlike the examples latch there is no version of this that
  * lasts only for the session.
  *
@@ -83,7 +83,7 @@ export function createLoreCap({
       }
       worldInfo.updateWorldInfoSettings({ world_info_budget_cap: floored });
       // ST's own field would otherwise read whatever it last loaded
-      // (world-info.js:989). Written, not triggered — `updateWorldInfoSettings`
+      // (world-info.js:999). Written, not triggered — `updateWorldInfoSettings`
       // has already saved, and the field's own handler would save again.
       const input = /** @type {HTMLInputElement|null} */ (
         doc?.getElementById?.("world_info_budget_cap")

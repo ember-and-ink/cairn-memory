@@ -89,7 +89,7 @@ describe("the heaviest run of messages", () => {
   });
 });
 
-/** public/scripts/world-info.js:4736-4741. */
+/** public/scripts/world-info.js:5002-5007. */
 describe("ST's World Info budget", () => {
   it("is the configured share of the max prompt", () => {
     expect(loreBudget({ maxPromptTokens: 23_040, percent: 25, cap: 0 })).toBe(5_760);
@@ -170,7 +170,7 @@ describe("what the lorebooks can cost", () => {
     });
   });
 
-  /** `ignoreBudget` (world-info.js:5669) skips ST's budget check, so it is added on top. */
+  /** `ignoreBudget` (world-info.js:5912) skips ST's budget check, so it is added on top. */
   it("adds an entry that ignores the budget on top of it", async () => {
     const entries = [
       ...Array.from({ length: 10 }, () => entry("c".repeat(4_000))),
@@ -184,7 +184,7 @@ describe("what the lorebooks can cost", () => {
   });
 });
 
-/** public/script.js:4686-4696. */
+/** public/script.js:4890-4900. */
 describe("ST's system prompt", () => {
   const content = "Write the next reply.";
 

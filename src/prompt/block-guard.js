@@ -2,7 +2,7 @@
  * Did the memory block reach the model? (docs/decisions.md D-0111)
  *
  * On chat completion the block is the oldest entry in Chat History, and ST trims history
- * oldest-first when the prompt is over budget (public/scripts/openai.js:1070-1073). If the
+ * oldest-first when the prompt is over budget (public/scripts/openai.js:1074-1077). If the
  * block goes, the messages it stands in for are already held back, so the model loses both.
  * This only detects it. Repairing the prompt on its way out would make Cairn the last
  * writer in the pipe again, and un-blanking would grow a prompt that is already too big.
@@ -22,7 +22,7 @@ export function blockMissing(expected, inventory) {
   return entry.match === "none";
 }
 
-/** Plain text: ST's toastr escapes HTML (public/scripts/slash-commands.js:4535). */
+/** Plain text: ST's toastr escapes HTML (public/scripts/slash-commands.js:4727). */
 export function blockMissingMessage(blanked) {
   return (
     `Cairn's memory block didn't reach the model, so it can't see the ${blanked} messages ` +

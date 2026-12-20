@@ -41,7 +41,7 @@ export const STORE_V4_CANON = Object.freeze({
     v: 4,
     scene: Object.freeze({
         text: SCENE_1_TEXT,
-        // ST's getStringHash of STORE_V4_CANON_MES (public/scripts/utils.js:522), computed by hand.
+        // ST's getStringHash of STORE_V4_CANON_MES (public/scripts/utils.js:539), computed by hand.
         hash: 'h:06d80238e50fe4',
         prompt: 'h:1c2a6e3b7f0d44',
         at: '2026-09-17T09:12:00.000Z',

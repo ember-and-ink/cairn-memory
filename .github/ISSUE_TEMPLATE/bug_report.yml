@@ -39,8 +39,8 @@ body:
     id: st-version
     attributes:
       label: SillyTavern version
-      description: Cairn needs 1.19.0 or newer.
-      placeholder: "1.19.0 (release)"
+      description: Cairn needs 1.20.0 or newer.
+      placeholder: "1.20.1 (release)"
     validations:
       required: true
   - type: input

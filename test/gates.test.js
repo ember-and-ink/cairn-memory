@@ -41,7 +41,7 @@ describe("whether Cairn may summarise", () => {
     expect(assessSummarizing(none, { memoryProfileId: MEMORY.id }).reason).toBe("no-chat");
   });
 
-  it("needs Connection Manager, which sendRequest itself refuses without (extensions/shared.js:427)", () => {
+  it("needs Connection Manager, which sendRequest itself refuses without (extensions/shared.js:453)", () => {
     const disabled = context();
     disabled.extensionSettings.disabledExtensions.push("connection-manager");
     const absent = context({ requestService: null });

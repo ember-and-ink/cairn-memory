@@ -57,7 +57,7 @@ describe("the lorebook cap", () => {
   });
 
   it("brings ST's own field up to date, so its panel does not lie", async () => {
-    // world-info.js:989 — ST sets that field from the stored value on load and
+    // world-info.js:999 — ST sets that field from the stored value on load and
     // never again, so a write behind it leaves the number on screen stale.
     const { doc, loreCap } = setup();
 

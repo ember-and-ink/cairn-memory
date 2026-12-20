@@ -169,8 +169,8 @@ export function createChatMarks(getContext, { status, settings }) {
   /** Never throws: a mark that cannot be drawn costs the mark (CLAUDE.md §4.17). */
   function refresh() {
     try {
-      // #chat and .mes[mesid] are ST's (public/script.js:449, :1654); .mes_text is
-      // the message body inside each (public/index.html:7461).
+      // #chat and .mes[mesid] are ST's (public/script.js:474, :1716); .mes_text is
+      // the message body inside each (public/index.html:7571).
       const root = document.getElementById("chat");
       if (!root) return;
       const context = getContext();

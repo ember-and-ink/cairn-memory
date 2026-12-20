@@ -1,9 +1,9 @@
 /**
  * Memory-model mock.
  *
- * Mirrors ConnectionManagerRequestService (public/scripts/extensions/shared.js:392)
+ * Mirrors ConnectionManagerRequestService (public/scripts/extensions/shared.js:418)
  * and its non-streaming return shape, ExtractedData `{ content, reasoning }`
- * (public/scripts/custom-request.js:60).
+ * (public/scripts/custom-request.js:61).
  *
  * Cairn's memory calls run on a strong cloud model (DESIGN.md §12), and even
  * those misbehave, so the catalogue below is not a courtesy — these are the outputs we actually get, and
@@ -33,7 +33,7 @@ export const badOutputs = {
   /** Echoes the `Summary: ` prefill qvink sent, which Cairn does not send. */
   labelled: (summary) => `**Summary:** ${summary}`,
 
-  /** Hit max_tokens mid-sentence. ST reports no finish reason (custom-request.js:60). */
+  /** Hit max_tokens mid-sentence. ST reports no finish reason (custom-request.js:61). */
   truncated: (summary) =>
     summary.slice(0, Math.floor(summary.length * 0.6)).replace(/[\s.!?"'”’)\]]+$/, ""),
 
@@ -99,7 +99,7 @@ export const badStateOutputs = {
   unterminatedReasoning: () =>
     "<think>Wren moved outside. First I should check whether the weather",
 
-  /** Hit max_tokens partway through the object. ST reports no finish reason (custom-request.js:60). */
+  /** Hit max_tokens partway through the object. ST reports no finish reason (custom-request.js:61). */
   truncated: (record) => {
     const json = JSON.stringify(record, null, 2);
     return json.slice(0, Math.floor(json.length * 0.6));
@@ -227,7 +227,7 @@ export const badCanonOutputs = {
   unterminatedReasoning: () =>
     "<think>Twelve candidate rows for ten slots. The origin has to go in, but",
 
-  /** Hit max_tokens mid-array. ST reports no finish reason (custom-request.js:60). */
+  /** Hit max_tokens mid-array. ST reports no finish reason (custom-request.js:61). */
   truncated: (canon) => {
     const json = JSON.stringify({ canon }, null, 2);
     return json.slice(0, Math.floor(json.length * 0.6));
@@ -555,7 +555,7 @@ export function createRequestService({ responses = [] } = {}) {
         if (typeof next === "string") return { content: next, reasoning: "" };
         return { reasoning: "", ...next };
       } catch (cause) {
-        // Everything past profile validation is wrapped (extensions/shared.js:489-490).
+        // Everything past profile validation is wrapped (extensions/shared.js:534-535).
         throw new Error("API request failed", { cause });
       }
     },

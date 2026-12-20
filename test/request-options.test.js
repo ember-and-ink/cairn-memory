@@ -43,7 +43,7 @@ describe("the memory profile", () => {
     expect(memoryProfile(context(), undefined)).toBeNull();
   });
 
-  it("resolves its source through ST's own map (public/scripts/slash-commands.js:191)", () => {
+  it("resolves its source through ST's own map (public/scripts/slash-commands.js:192)", () => {
     expect(profileSource(context(), OPENROUTER)).toBe("openrouter");
     expect(profileSource(context(), CUSTOM)).toBe("custom");
     expect(profileSource(context(), LOCAL)).toBeNull();
@@ -77,7 +77,7 @@ describe("when an endpoint refuses an effort", () => {
     expect(refusalKey(OPENROUTER)).not.toBe(refusalKey({ ...OPENROUTER, model: "z-ai/glm-4.7" }));
   });
 
-  it("knows a refusal by the status text, however deep sendRequest wrapped it (extensions/shared.js:490)", () => {
+  it("knows a refusal by the status text, however deep sendRequest wrapped it (extensions/shared.js:535)", () => {
     const wrapped = new Error("API request failed", { cause: new Error("Bad Request") });
     expect(isBadRequest(wrapped)).toBe(true);
     expect(isBadRequest(new Error("API request failed", { cause: new Error("Bad Gateway") }))).toBe(
