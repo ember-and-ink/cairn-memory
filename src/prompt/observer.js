@@ -11,7 +11,7 @@
  */
 import { blockMissing, blockMissingMessage } from "./block-guard.js";
 import { buildInventory, summarizeInventory } from "./inventory.js";
-import { assessOrdering } from "./lorebook.js";
+import { assessOrdering, bookOrder, printOrder } from "./lorebook.js";
 import { attributeOffset, locateInjections } from "./locate.js";
 import { comparePrompts, flattenPrompt } from "../util/prefix.js";
 import { countTokens } from "../util/tokens.js";
@@ -101,6 +101,7 @@ export function createObserver(
     }
     const promptTokens = await countTokens(context, flat);
     const maxContext = Number(context.maxContext) || 0;
+    const held = holding?.() ?? null;
 
     const snapshot = {
       at: new Date().toISOString(),
@@ -116,8 +117,9 @@ export function createObserver(
       blockMissing: missing ? { blanked: parked?.blanked ?? 0 } : null,
       summary: summarizeInventory(inventory),
       worldInfo: pendingWorldInfo,
-      worldInfoOrdering: assessOrdering(pendingWorldInfo),
-      worldInfoHeld: holding?.() ?? null,
+      // Held lore prints in arrival order, so a tie in the book cannot move it (D-0112).
+      worldInfoOrdering: assessOrdering(held === null ? pendingWorldInfo : []),
+      worldInfoHeld: held,
       worldInfoTrim: read(trimmed, "the World Info trim"),
       memory: await planMemory(promptTokens),
       summaries: read(summaries, "the summarizer status"),
@@ -183,14 +185,16 @@ export function createObserver(
    */
   function onWorldInfoActivated(entries) {
     try {
-      pendingWorldInfo = (entries ?? []).map((entry) => ({
+      pendingWorldInfo = printOrder(entries).map((entry) => ({
         world: entry?.world ?? "",
         uid: entry?.uid,
         comment: entry?.comment ?? "",
         position: entry?.position,
         depth: entry?.depth,
-        // The sort key. Ties here reshuffle the block every turn.
-        order: entry?.order,
+        // The sort key as the author wrote it. Unheld, ties here reshuffle the block every turn.
+        order: bookOrder(entry),
+        // False for lore that is new this turn, which is what moves the prompt.
+        queued: entry?.cairnBookOrder !== undefined,
         outletName: entry?.outletName ?? "",
       }));
     } catch (err) {

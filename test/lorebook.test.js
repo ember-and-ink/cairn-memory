@@ -146,7 +146,7 @@ describe("createRememberedSet", () => {
   it("reports what it newly learned, and only that", () => {
     const set = createRememberedSet();
 
-    expect(set.observe([entry(1), entry(2)]).added).toEqual(["A.1", "A.2"]);
+    expect(set.observe([entry(1), entry(2)]).added.sort()).toEqual(["A.1", "A.2"]);
     expect(set.observe([entry(2), entry(3)]).added).toEqual(["A.3"]);
   });
 
@@ -174,12 +174,16 @@ describe("createRememberedSet", () => {
     expect(set.size).toBe(1);
   });
 
-  it("holds entries in first-activation order", () => {
+  it("holds entries in the order they printed, newcomers last", () => {
     const set = createRememberedSet();
-    set.observe([entry(3), entry(1)]);
-    set.observe([entry(2)]);
+    // ST prints the lowest `order` first (world-info.js:5203, :5214), whatever activated first.
+    set.observe([
+      { ...entry(3), order: 30 },
+      { ...entry(1), order: 10 },
+    ]);
+    set.observe([{ ...entry(2), order: 1 }]);
 
-    expect(set.entries().map((e) => e.uid)).toEqual([3, 1, 2]);
+    expect(set.entries().map((e) => e.uid)).toEqual([1, 3, 2]);
   });
 
   it("clears completely for a new chat", () => {
@@ -304,7 +308,7 @@ describe("the held set, trimmed", () => {
 
     expect(result).toMatchObject({ dropped: 1, kept: 2 });
     expect(set.has("A.1")).toBe(false);
-    expect(set.entries().map((e) => e.uid)).toEqual([2, 3]);
+    expect(set.entries().map((e) => e.uid)).toEqual([3, 2]);
   });
 
   it("re-holds an entry it dropped if the scan activates it again", async () => {

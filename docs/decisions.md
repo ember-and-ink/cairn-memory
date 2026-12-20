@@ -8,6 +8,56 @@ what we believed and why it changed.
 
 ---
 
+## D-0112 — Held lore prints as a queue, with one slot per inclusion group
+
+**2026-12-20.** Extends D-0023 and D-0069. **Prototype: waiting on a live run.**
+
+**The measurement.** Nine generations on a 55-entry book whose entries use inclusion groups, tied
+`order` values and short `sticky` timers. Prefix stability was 1.4–3.1% on seven of eight turns and
+87.8% on the other, in a prompt under half full. Every break was inside the lorebook text, above the
+card. On three of the seven no new entry had arrived.
+
+**The cause was the hold.** SillyTavern lets one entry per inclusion group into the prompt and picks
+it by weighted random roll (`world-info.js:5451-5473`). Forcing an entry does not exempt it. So once
+two entries of a group had each activated, Cairn forced both, every turn, and ST re-rolled between
+them. The lowest `order` prints first (`:5203`, `:5214`), and these were the lowest, so each swap
+rewrote the prompt from the top. A tie did the same on one turn: a new entry prints after the ones it
+ties with, then moves to its place in the book the turn after. `sticky` did not help: it counts
+messages, and a turn adds two.
+
+**Decided.**
+
+1. **Lore prints in the order it arrived.** New lore joins the end and nothing already there moves.
+   The story model reads lore as background and does not care about its order; the prompt's head and
+   tail, which matter most, are untouched. Set at `WORLDINFO_SCAN_DONE` (`:5175`), after ST has settled
+   groups and budget on the author's `order` and before the sort that decides printing.
+2. **One slot per inclusion group.** The entry holding it is forced as the group's priority entry
+   (`:5444`), which wins without a roll. An author's own priority entry with a higher `order` still
+   beats it, once, and then keeps the slot.
+3. **A group changes its entry at a rebuild** (D-0067). There the held entry weighs nothing, so any
+   rival the scan matched takes the slot, and it stays when none did.
+4. **No reshuffle back to the book's `order`**, at a rebuild or anywhere else. Lore sits above the
+   card, so a reshuffle costs more than the rebuild it would ride on. Entries leave only to the
+   budget trim (D-0069) or a group change. The book's `order` still decides what the trim cuts.
+
+**Replayed offline** through ST's own `checkWorldInfo`, with that book and chat and 300 random seeds:
+average stability went from 19% (1.8–57% on the luck of the rolls) to 59.5% (59.4–59.6%). The five
+turns that brought nothing new to their groups held at 88–90%. These are estimates: the lore text is
+exact, the rest of the prompt is sized from the log.
+
+**What it costs.** A new entry in a group that is already filled waits for the next rebuild, however
+relevant it is. At a rebuild a rival wins even if the held entry matched too, because Cairn cannot
+see the scan's matches before forcing.
+
+**Not fixed.** New lore still lands above the card, the block and the chat, so a turn that brings some
+in reaches about 20%. Parking it near the bottom until a rebuild would fix that and is a bigger
+change. Entries with a probability below 100 still roll every turn (D-0035).
+
+**Reopens if:** a live run does not show quiet turns near 88%, or a group's locked slot visibly keeps
+out lore the scene needed.
+
+---
+
 ## D-0111 — On chat completion the memory block sits at the top of Chat History, and a missing one is loud
 
 **2026-12-01.** Issues #32 and #40. Cairn has never rebuilt the prompt: it parks one extension

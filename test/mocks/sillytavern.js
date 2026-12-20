@@ -331,6 +331,7 @@ export function createContext({
       GENERATE_AFTER_COMBINE_PROMPTS: "generate_after_combine_prompts",
       WORLD_INFO_ACTIVATED: "world_info_activated",
       WORLDINFO_FORCE_ACTIVATE: "worldinfo_force_activate",
+      WORLDINFO_SCAN_DONE: "worldinfo_scan_done",
       WORLDINFO_UPDATED: "worldinfo_updated",
       /** public/scripts/events.js:8-10 */
       MESSAGE_SENT: "message_sent",

@@ -158,7 +158,7 @@ describe("observer — measurement", () => {
     const observer = started(context);
 
     await context.eventSource.emit(context.eventTypes.WORLD_INFO_ACTIVATED, [
-      { world: "Lorebook", uid: 3, comment: "The lighthouse", position: 4, depth: 2 },
+      { world: "Lorebook", uid: 3, comment: "The lighthouse", position: 4, depth: 2, order: 7 },
     ]);
     await generate(context, "a prompt");
 
@@ -169,6 +169,8 @@ describe("observer — measurement", () => {
         comment: "The lighthouse",
         position: 4,
         depth: 2,
+        order: 7,
+        queued: false,
         outletName: "",
       },
     ]);

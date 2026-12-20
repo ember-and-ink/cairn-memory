@@ -32,13 +32,10 @@
  *     :4635. Dry runs skip interceptors entirely (:4562), and WORLD_INFO_ACTIVATED
  *     is not emitted on them (:900), so neither path can pollute the set.
  *
- * Ordering comes out deterministic, but not for the reason it first appears.
- * Forced entries enter `activatedNow` as *our* objects, which are not identity
- * members of `sortedEntries`, so the tiebreak `sortedEntriesIndex.get(a) ?? -1`
- * (:4996-5002) scores every one of them -1. They therefore tie, and a stable sort
- * leaves them in insertion order — which is the scan's walk over `sortedEntries`,
- * itself deterministic. Final prompt order is `sortFn` on `order` (:5203) with
- * that as the tiebreak.
+ * Held lore prints as a queue: in the order it arrived, with anything new at the end
+ * (docs/decisions.md D-0112). `WORLDINFO_SCAN_DONE` (:5175) is where that is set. It
+ * fires after ST has settled groups and budget on the author's `order`, and before the
+ * sort that decides printing (:5203).
  *
  * Cairn never breaks the chat (CLAUDE.md §4.17): every path here degrades to
  * "let ST do what it would have done anyway".
@@ -97,15 +94,32 @@ export function createInjector(
    * @type {{blanked: number}|null}
    */
   let expected = null;
+  /** Whether the scan now running had our held lore forced into it. */
+  let forced = false;
 
-  /** Add-only: learn every entry ST activated, including ones we forced. */
+  /** Learn every entry ST activated, including ones we forced. */
   function onWorldInfoActivated(entries) {
     try {
-      const { added } = remembered.observe(entries);
+      const { added, replaced } = remembered.observe(entries, { forced });
       if (added.length)
-        debug(`World Info: holding ${added.length} new (${remembered.size} total).`);
+        debug(
+          `World Info: holding ${added.length} new, ${replaced.length} replaced in their group (${remembered.size} total).`,
+        );
     } catch (err) {
       warn("Failed to record World Info activations for holding.", err);
+    }
+  }
+
+  /**
+   * Print held lore in queue order (world-info.js:5175). Fires once per scan pass, dry
+   * runs included; `activated.entries` is ST's live Map, and placing twice is a no-op.
+   */
+  function onWorldInfoScanned(scan) {
+    if (!enabled) return;
+    try {
+      remembered.place(scan?.activated?.entries?.values());
+    } catch (err) {
+      warn("Failed to order the held World Info; it prints in the book's own order.", err);
     }
   }
 
@@ -125,6 +139,7 @@ export function createInjector(
    * copied, which is how the no-clone rule (DESIGN.md §9) is kept.
    */
   async function intercept(chat, _contextSize, _abort, type) {
+    forced = false;
     // `running` is checked here and not only at registration: ST resolves the
     // interceptor off globalThis for the life of the page (extensions.js:2035),
     // so switching Cairn off has to be honoured at call time or it keeps
@@ -145,7 +160,7 @@ export function createInjector(
    * P1 step 1 — push the held lore back in before ST's scan reads it, having
    * first re-evaluated what we are holding if this turn is a rebuild.
    *
-   * @param {object|null} plan This turn's memory plan, for its `rebuilt` flag
+   * @param {{report?: any}|null} plan This turn's memory plan, for its `rebuilt` flag
    *        and ST's own World Info budget.
    */
   async function holdWorldInfo(plan) {
@@ -156,7 +171,9 @@ export function createInjector(
 
     try {
       const { eventSource, eventTypes } = getContext();
-      await eventSource.emit(eventTypes.WORLDINFO_FORCE_ACTIVATE, remembered.entries());
+      const yielding = plan?.report?.rebuilt === true;
+      await eventSource.emit(eventTypes.WORLDINFO_FORCE_ACTIVATE, remembered.toForce({ yielding }));
+      forced = true;
       debug(`World Info: forced ${remembered.size} held entries.`);
     } catch (err) {
       // Degrading here means ST scans as usual — a possible rebuild, never
@@ -365,6 +382,7 @@ export function createInjector(
       const { eventSource, eventTypes } = getContext();
       eventSource.on(eventTypes.WORLD_INFO_ACTIVATED, onWorldInfoActivated);
       eventSource.on(eventTypes.WORLDINFO_UPDATED, onWorldInfoUpdated);
+      eventSource.on(eventTypes.WORLDINFO_SCAN_DONE, onWorldInfoScanned);
       running = true;
       debug("Injector started.");
     },
@@ -374,6 +392,7 @@ export function createInjector(
       const { eventSource, eventTypes } = getContext();
       eventSource.removeListener(eventTypes.WORLD_INFO_ACTIVATED, onWorldInfoActivated);
       eventSource.removeListener(eventTypes.WORLDINFO_UPDATED, onWorldInfoUpdated);
+      eventSource.removeListener(eventTypes.WORLDINFO_SCAN_DONE, onWorldInfoScanned);
       running = false;
       // Whatever we were holding is stale by the time we are switched back
       // on, and a stale hold is worse than a rebuild.
