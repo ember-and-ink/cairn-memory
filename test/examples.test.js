@@ -64,7 +64,7 @@ describe("when example dialogue is superseded", () => {
 
   it("rolls back on a branch taken before the first summary", () => {
     expect(examplesSuperseded(scenesFor(60), threshold(60))).toBe(true);
-    // A branch is the chat sliced (public/scripts/bookmarks.js:173), so the
+    // A branch is the chat sliced (public/scripts/bookmarks.js:184), so the
     // threshold follows it down and nothing behind the window is summarised.
     expect(examplesSuperseded(scenesFor(4), threshold(4))).toBe(false);
   });
@@ -96,8 +96,8 @@ describe("writing the latch into SillyTavern", () => {
   });
 
   it("leaves pin_examples alone", () => {
-    // Stripping already wins: public/script.js:4738-4739 blanks the array
-    // before :4861 pins it, so clearing the other flag would mutate more of
+    // Stripping already wins: public/script.js:4942-4943 blanks the array
+    // before :5065 pins it, so clearing the other flag would mutate more of
     // the user's settings than it has to.
     const context = createContext({ powerUser: makePowerUser({ pin_examples: true }) });
     latched(context).apply(true);

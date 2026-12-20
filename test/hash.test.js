@@ -14,7 +14,7 @@ describe("the message hash", () => {
   /**
    * Every stored scene is validated against this function, so changing its
    * output orphans every summary written so far (CLAUDE.md §8.32). Vectors come
-   * from ST's getStringHash (public/scripts/utils.js:522), run once by hand.
+   * from ST's getStringHash (public/scripts/utils.js:539), run once by hand.
    */
   it("is pinned to known vectors, so a change is a deliberate schema change", () => {
     expect(hashString("")).toBe("h:0bdcb81aee8d83");

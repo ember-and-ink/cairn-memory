@@ -68,6 +68,10 @@ SillyTavern would sort it by the book's `order` with the lowest first, so one ne
 land at the very top and rewrite the whole prompt. The book's `order` still decides what gets
 cut when lore outgrows its budget.
 
+Held lore is counted against the budget first. New lore that does not fit beside it stays out,
+however high its `order`, rather than pushing out something already in the prompt
+(`docs/decisions.md` D-0113).
+
 An **inclusion group** gets one place in the queue. SillyTavern allows one entry per group and
 picks it by a random roll, which forced entries take part in too, so two entries from one group
 would swap places from turn to turn. The entry already in the prompt keeps the place until the next

@@ -92,7 +92,7 @@ export const stateRecord = {
    *        oldest first, at most STATE_MAX_EARLIER.
    * @param {string} [request.template] The `statePrompt` setting, raw.
    * @param {(text: string) => string} [request.expand] ST's `substituteParams`
-   *        (public/scripts/st-context.js:163), applied to the template only.
+   *        (public/scripts/st-context.js:202), applied to the template only.
    * @returns {{messages: Array<{role: string, content: string}>, maxTokens: number, prompt: string,
    *            fallback: boolean}} `prompt` is stored as `state.prompt`.
    */
@@ -136,7 +136,7 @@ export const stateRecord = {
  * the record, wherever the model put it; field-level problems are left to
  * `mergeReply`, which drops them one at a time. A bracket still open when the
  * reply ends is a cut-off reply: ST returns no finish reason
- * (public/scripts/custom-request.js:60).
+ * (public/scripts/custom-request.js:61).
  *
  * @param {unknown} content The reply's `content`, as the model sent it.
  * @returns {{ok: true, record: Record<string, any>} | {ok: false, reason: 'empty'|'refusal'|'format'|'truncated'}}

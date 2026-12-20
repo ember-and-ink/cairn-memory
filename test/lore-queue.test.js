@@ -33,9 +33,15 @@ function alternating() {
   return () => (turn++ % 2 ? 0.999 : 0.001);
 }
 
-function setup({ book, hold = true, random = alternating() }) {
+function setup({
+  book,
+  hold = true,
+  random = alternating(),
+  budget = Infinity,
+  recursive = false,
+}) {
   const context = createContext();
-  const report = { rebuilt: false, budget: { loreBudget: null } };
+  const report = { rebuilt: false, budget: { loreBudget: budget } };
   const memory = /** @type {any} */ ({ plan: async () => ({ writing: false, report }) });
   const injector = createInjector(() => context, { memory });
   injector.setHoldEnabled(hold);
@@ -45,8 +51,9 @@ function setup({ book, hold = true, random = alternating() }) {
     eventSource: context.eventSource,
     eventTypes: context.eventTypes,
     interceptors: [injector.intercept],
-    recursive: false,
+    recursive,
     random,
+    budget,
   });
   const turn = async (window, options = {}) => {
     report.rebuilt = Boolean(options.rebuilt);
@@ -89,17 +96,15 @@ describe("new lore joins the end of the queue", () => {
     expect(after.block).toBe(arrival.block);
   });
 
-  it("appends in an outlet too, where ST prints the highest order first", async () => {
+  it("appends in an outlet too, which prints like any other position since ST 1.20", async () => {
     const outlet = { position: 7, outletName: "lore" };
-    const book = [harbour, guild, lantern].map((e) => ({ ...e, ...outlet }));
-    const low = { ...book[0], order: 5 };
-    const { turn } = setup({ book: [low, book[1], book[2]] });
+    const { turn } = setup({ book: [harbour, guild, lantern].map((e) => ({ ...e, ...outlet })) });
 
     const first = await turn("the guild runs the harbour");
     const second = await turn("she lifts the lantern");
 
-    expect(first.names).toEqual(["guild", "harbour"]);
-    expect(second.names).toEqual(["guild", "harbour", "lantern"]);
+    expect(first.names).toEqual(["harbour", "guild"]);
+    expect(second.names).toEqual(["harbour", "guild", "lantern"]);
   });
 
   it("never writes its order into what it holds", async () => {
@@ -110,6 +115,71 @@ describe("new lore joins the end of the queue", () => {
 
     // The trim and ST's own priority contest both read the author's number.
     expect(injector.remembered.entries().map((e) => e.order)).toEqual([150, 200]);
+  });
+});
+
+describe("a full lorebook (docs/decisions.md D-0113)", () => {
+  const all = "the harbour, the guild, the anchor, the beacon";
+  const anchor = entry(5, "anchor", 900);
+  const beacon = entry(6, "beacon", 901);
+  /** Each entry is about 24 characters, so this holds two and not three. */
+  const budget = 16;
+
+  it("keeps held lore when new lore with a higher order does not fit", async () => {
+    const { turn, injector } = setup({ book: [harbour, guild, anchor, beacon], budget });
+    const first = await turn("the guild runs the harbour");
+
+    for (let i = 0; i < 3; i++) expect((await turn(all)).block).toBe(first.block);
+
+    expect(injector.remembered.size).toBe(2);
+  });
+
+  it("evicts it without the hold, which is what ST 1.20 does to a forced entry", async () => {
+    const { turn } = setup({ book: [harbour, guild, anchor, beacon], budget, hold: false });
+
+    expect((await turn(all)).names).toEqual(["anchor", "beacon"]);
+  });
+
+  it("takes as much new lore as fits, in the book's order", async () => {
+    const { turn } = setup({ book: [harbour, anchor, beacon], budget });
+    await turn("the harbour");
+
+    expect((await turn(all)).names).toEqual(["harbour", "beacon"]);
+  });
+
+  it("lets in lore the author marked to ignore the budget", async () => {
+    const free = { ...anchor, ignoreBudget: true };
+    const { turn } = setup({ book: [harbour, guild, free], budget });
+    await turn("the guild runs the harbour");
+
+    expect((await turn(all)).names).toEqual(["harbour", "guild", "anchor"]);
+  });
+
+  it("settles when the scan recurses, where a removed entry could match again", async () => {
+    const calls = { ...harbour, content: "harbour, where the anchor is." };
+    const { turn } = setup({ book: [calls, guild, anchor], budget, recursive: true });
+    const first = await turn("the guild runs");
+    await turn("the harbour");
+
+    const last = await turn("nothing at all");
+
+    expect(first.names).toEqual(["guild"]);
+    expect(last.names).toEqual(["guild", "harbour"]);
+  });
+
+  it("never writes its own budget mark into what it holds", async () => {
+    const { turn, injector } = setup({ book: [harbour, guild], budget });
+    await turn("the guild runs the harbour");
+    await turn("nothing at all");
+
+    expect(injector.remembered.entries().map((e) => e.ignoreBudget)).toEqual([false, false]);
+  });
+
+  it("leaves a quiet prompt's scan alone", async () => {
+    const { turn } = setup({ book: [harbour, guild, anchor, beacon], budget });
+    await turn("the guild runs the harbour");
+
+    expect((await turn(all, { type: "quiet" })).names).toEqual(["anchor", "beacon"]);
   });
 });
 

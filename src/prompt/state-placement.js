@@ -15,7 +15,7 @@ import { countTokens } from "../util/tokens.js";
 export const STATE_INJECTION = `${SLUG}_state`;
 
 /**
- * `IN_CHAT` (public/script.js:484) with the system role (:494), out of the World
+ * `IN_CHAT` (public/script.js:509) with the system role (:519), out of the World
  * Info scan. The depth is worked out each turn.
  */
 export const STATE_PLACEMENT = Object.freeze({ position: 1, role: 0, scan: false });
@@ -24,10 +24,10 @@ export const STATE_PLACEMENT = Object.freeze({ position: 1, role: 0, scan: false
  * Which state belongs in this prompt, and at what depth, or why none does.
  *
  * `depth` counts the prompt entries after the state's message, which is how ST
- * places an in-chat prompt (`doChatInject`, public/script.js:5628, :5665-5666). The
+ * places an in-chat prompt (`doChatInject`, public/script.js:5866, :5903-5904). The
  * count is exact on both prompt paths only because a state behind the step is never
  * placed: every message after it is newer than the blanking, so none of them is
- * dropped by the ignore flag before chat completion counts depth (openai.js:584).
+ * dropped by the ignore flag before chat completion counts depth (openai.js:588).
  *
  * @param {StContext} context SillyTavern.getContext()
  * @param {StMessage[]} promptChat The interceptor's `chat`. Read only.

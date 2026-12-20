@@ -92,12 +92,12 @@ describe("assessOrdering", () => {
 
 describe("entryKey", () => {
   it("keys the way ST does, so a held entry round-trips", () => {
-    // world-info.js:1025 — `${entry.world}.${entry.uid}`.
+    // world-info.js:1035 — `${entry.world}.${entry.uid}`.
     expect(entryKey({ world: "Wren's Lorebook", uid: 7 })).toBe("Wren's Lorebook.7");
   });
 
   it("rejects what ST would refuse to force", () => {
-    // :1022 requires both fields present or the entry is ignored outright.
+    // :1032 requires both fields present or the entry is ignored outright.
     expect(entryKey({ uid: 7 })).toBeNull();
     expect(entryKey({ world: "A" })).toBeNull();
     expect(entryKey({ world: "A", uid: null })).toBeNull();
@@ -118,7 +118,7 @@ describe("createRememberedSet", () => {
     set.observe([entry(1), entry(2)]);
 
     // The dropout turn. WORLD_INFO_ACTIVATED does not even fire when the set
-    // is empty (world-info.js:900), so this is the defensive case.
+    // is empty (world-info.js:910), so this is the defensive case.
     set.observe([]);
     set.observe(undefined);
 
@@ -176,7 +176,7 @@ describe("createRememberedSet", () => {
 
   it("holds entries in the order they printed, newcomers last", () => {
     const set = createRememberedSet();
-    // ST prints the lowest `order` first (world-info.js:5203, :5214), whatever activated first.
+    // ST prints the lowest `order` first (world-info.js:5446, :5457), whatever activated first.
     set.observe([
       { ...entry(3), order: 30 },
       { ...entry(1), order: 10 },
@@ -200,7 +200,7 @@ describe("createRememberedSet", () => {
  * The trim (docs/decisions.md D-0069). Sizes are exact so the budget boundary is
  * a fact rather than an approximation: `sizeOf` returns the entry's declared
  * weight, and ST's own check is `running >= budget` counting the entry being
- * tested (world-info.js:5059-5061).
+ * tested (world-info.js:5302-5304).
  */
 describe("trimToBudget", () => {
   const weighed = (uid, order, weight, extra = {}) => ({
@@ -210,7 +210,7 @@ describe("trimToBudget", () => {
     content: "x".repeat(weight),
     ...extra,
   });
-  // ST joins each entry on a newline before counting it (:5059).
+  // ST joins each entry on a newline before counting it (:5302).
   const sizeOf = async (text) => String(text).length - 1;
 
   it("drops the lowest order first", async () => {
@@ -223,8 +223,8 @@ describe("trimToBudget", () => {
   });
 
   it("keeps what survives in first-activation order, not in order order", async () => {
-    // The kept list is what gets forced, and forcing order is the tiebreak ST
-    // falls back to (:5002). It must not be reshuffled by the trim.
+    // The kept list is the queue, so its order is what prints (docs/decisions.md
+    // D-0112). The trim must not reshuffle it.
     const entries = [weighed(1, 10, 10), weighed(2, 30, 10), weighed(3, 20, 10)];
 
     const { kept } = await trimToBudget({ entries, budget: 1000, sizeOf });
@@ -233,7 +233,7 @@ describe("trimToBudget", () => {
   });
 
   it("takes everything after the entry that overflowed, as ST does", async () => {
-    // :5059-5061 — the content is added to the running count *before* the
+    // :5302-5304 — the content is added to the running count *before* the
     // test, so a pass that overflows can never fit anything smaller later.
     const entries = [weighed(1, 30, 100), weighed(2, 20, 500), weighed(3, 10, 1)];
 
@@ -243,7 +243,7 @@ describe("trimToBudget", () => {
   });
 
   it("keeps an ignoreBudget entry however heavy it is, and does not charge for it", async () => {
-    // :5061 and :5669 — it is added on top of the budget, not out of it.
+    // :5304 and :5912 — it is added on top of the budget, not out of it.
     const entries = [
       weighed(1, 5, 10_000, { ignoreBudget: true }),
       weighed(2, 30, 100),

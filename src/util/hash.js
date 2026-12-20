@@ -2,8 +2,8 @@
  * A small string hash for telling whether a message changed since it was
  * summarised (docs/decisions.md D-0037).
  *
- * ST's `getStringHash` (public/scripts/utils.js:522) is not on `getContext()`
- * (public/scripts/st-context.js:115-309), so this is the same public-domain
+ * ST's `getStringHash` (public/scripts/utils.js:539) is not on `getContext()`
+ * (public/scripts/st-context.js:143-365), so this is the same public-domain
  * cyrb53, reproduced. Every stored scene is checked against it, so its output
  * is part of the stored shape: changing it is a schema change (CLAUDE.md §8.32).
  */

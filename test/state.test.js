@@ -88,7 +88,7 @@ describe("the newest valid state wins", () => {
     expect(newestState(deletedAfter).index).toBe(3);
   });
 
-  it("survives a branch, which copies the messages it keeps (public/scripts/bookmarks.js:173)", () => {
+  it("survives a branch, which copies the messages it keeps (public/scripts/bookmarks.js:184)", () => {
     const branch = structuredClone(playedChat().slice(0, 3));
 
     expect(newestState(branch).index).toBe(1);
@@ -175,7 +175,7 @@ describe("the state for a prompt", () => {
     expect(stateForPrompt(chat, makeCoreChat(chat))).toMatchObject({ index: 3, depth: 0 });
   });
 
-  it("is not taken from a reply the swipe popped (public/script.js:4498), even while it is still valid", () => {
+  it("is not taken from a reply the swipe popped (public/script.js:4670), even while it is still valid", () => {
     const chat = playedChat(4);
     const found = stateForPrompt(chat, makeCoreChat(chat, { type: "swipe" }));
 
@@ -412,7 +412,7 @@ describe("before a job's state is written", () => {
       },
     ],
     [
-      "a continue on the message (public/script.js:6701)",
+      "a continue on the message (public/script.js:6939)",
       (chat) => {
         chat[5].mes += " And more.";
       },

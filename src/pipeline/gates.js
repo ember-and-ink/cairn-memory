@@ -99,7 +99,7 @@ function memoryCallsBlocked(context, memoryProfileId) {
   if (!memoryProfileId) return "no-profile";
   if (context.groupId) return "group-chat";
   if (!context.chatId) return "no-chat";
-  // sendRequest throws on both before it looks at the profile (extensions/shared.js:427).
+  // sendRequest throws on both before it looks at the profile (extensions/shared.js:453).
   if (
     !context.ConnectionManagerRequestService ||
     (settings.disabledExtensions ?? []).includes("connection-manager")

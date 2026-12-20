@@ -321,7 +321,7 @@ describe("when it runs", () => {
     expect(summarizer.status.state).toMatchObject({ calls: 2, written: 1, failures: 1 });
   });
 
-  it("redoes the state as soon as a message it read is edited (public/script.js:8405)", async () => {
+  it("redoes the state as soon as a message it read is edited (public/script.js:8807)", async () => {
     const { context, service, summarizer } = harness({
       chat: playedChat(),
       responses: [reply(TO_PIER)],
@@ -379,7 +379,7 @@ describe("when it runs", () => {
     await summarizer.idle();
     expect(stateOf(context.chat, 5).value.location).toBe(TO_DECK.location);
 
-    // Swiping back restores the old swipe's extra, and its state with it (public/script.js:7015).
+    // Swiping back restores the old swipe's extra, and its state with it (public/script.js:7254).
     swipeTo(context.chat[5], 0);
     await summarizer.drain();
     expect(service.calls).toHaveLength(1);

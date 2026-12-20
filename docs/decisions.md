@@ -8,6 +8,47 @@ what we believed and why it changed.
 
 ---
 
+## D-0113 — Held lore is counted first; the minimum SillyTavern is 1.20.0
+
+**2026-12-20.** Extends D-0112, supersedes D-0003. SillyTavern 1.20.0 changed two things the lore
+queue rested on. Every other API in `docs/st-api-surface.md` moved without changing for us.
+
+**What broke.** Outlets now `unshift` like every other position (`world-info.js:5497`), so Cairn's
+special case for them printed the queue backwards, newest first. And the pass sort lost its
+`sortedEntriesIndex ?? -1` tiebreak (`:5244`), which had been putting forced entries ahead of
+everything else. They now walk the budget in the book's order, so with the book near its cap a new
+entry with a higher `order` pushed a held one out between rebuilds, which breaks the prompt prefix.
+
+**Decided.**
+
+1. **No outlet special case.**
+2. **Held lore is counted first.** Forced copies ignore ST's budget, and on the last scan pass
+   (`WORLDINFO_SCAN_DONE`, `:5418`) Cairn takes out new entries that do not fit beside them, by ST's
+   own budget number. That is how 1.19 behaved. Only on the last pass: an entry taken out earlier
+   would match again on the next one.
+3. **The minimum is SillyTavern 1.20.0**, since the outlet order is right on one side of it only. It is
+   stated in the README and not enforced through `minimum_client_version`: on 1.19 that would switch
+   Cairn off after an automatic update, which costs far more than an outlet in the wrong order.
+
+**Rejected: ignoring the budget and nothing else.** New lore with a higher `order` is measured before
+held lore is counted, so every turn could add more until a rebuild. On chat completion an overfull
+prompt loses the memory block first (D-0111).
+
+**Checked** by running ST 1.20.1's own `checkWorldInfo`, its imports stubbed, under the real injector:
+outlets, a full book, recursion, and three newcomers a turn. Not yet seen in a live chat.
+
+**Not fixed, and the same on 1.19.** A full book stays full. The rebuild trim (D-0069) only cuts held
+lore that is over the budget, so new lore that does not fit stays out past a rebuild too, whatever its
+`order`. Letting a rebuild re-pick by the book's `order` would fix that and is a separate decision.
+
+**Lesson.** The unit tests passed on the broken behaviour, because the mock copied 1.19's order. A new
+ST release needs a replay against its real scan, not only `task verify-st`.
+
+**Reopens if:** ST reorders the scan again, or lore the scene needed is visibly kept waiting by a full
+book.
+
+---
+
 ## D-0112 — Held lore prints as a queue, with one slot per inclusion group
 
 **2026-12-20.** Extends D-0023 and D-0069. **Prototype: waiting on a live run.**
@@ -4473,6 +4514,8 @@ in selectors. The display name carries the discoverability.
 **Reopens if:** it collides with another extension's settings key.
 
 ## D-0003 — Minimum SillyTavern is 1.19.0
+
+**Superseded by D-0113.**
 
 **2026-09-15.** Supersedes the open question in `DESIGN.md` §14.5.
 **Why:** local checkout and the server both run 1.19.0 (`06bde939f`). The outlet

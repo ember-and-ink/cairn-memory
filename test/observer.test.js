@@ -271,7 +271,7 @@ describe("observer — mixed backends", () => {
 describe("observer — stale context", () => {
   /**
    * SillyTavern.getContext() is a snapshot, not a handle. ST reassigns
-   * `extension_prompts` in clearChat (public/script.js:1590) and
+   * `extension_prompts` in clearChat (public/script.js:1653) and
    * `chat_metadata` in ten places, so a context captured at extension load
    * is orphaned the first time a chat opens. Holding one made the inspector
    * report "0 injections" while qvink was visibly injecting.
@@ -496,7 +496,7 @@ describe("observer — the summarizer", () => {
 /**
  * The missing-block guard, wired (docs/decisions.md D-0111). The block is parked the way
  * chat completion parks it, and the finished prompt is the message array ST hands
- * CHAT_COMPLETION_PROMPT_READY (public/scripts/openai.js:1619).
+ * CHAT_COMPLETION_PROMPT_READY (public/scripts/openai.js:1623).
  */
 describe("observer — the missing-block guard", () => {
   const toastr = stubToastr();

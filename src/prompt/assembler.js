@@ -21,7 +21,7 @@
  *
  * **The plan is made before the prompt is built, and used.** It runs in the
  * generate interceptor, the last hook that is still ahead of prompt assembly
- * (public/script.js:4564 against :4635), and prompt/injector.js writes it. What
+ * (public/script.js:4768 against :4839), and prompt/injector.js writes it. What
  * it may write is the handover gate's decision (prompt/handover.js): until qvink
  * is silent, the plan is a measurement and nothing more (docs/decisions.md D-0020,
  * D-0027).
@@ -74,19 +74,19 @@ export const CANON_RENDERING = Object.freeze({
 
 /**
  * Where it goes on text completion: qvink's default placement (its index.js:153-156),
- * `IN_PROMPT`, which is the story string's `{{anchorAfter}}` (public/script.js:4701), with
- * the system role. `setExtensionPrompt`'s arguments (public/script.js:8926).
+ * `IN_PROMPT`, which is the story string's `{{anchorAfter}}` (public/script.js:4905), with
+ * the system role. `setExtensionPrompt`'s arguments (public/script.js:9330).
  */
 export const BLOCK_PLACEMENT = Object.freeze({ position: 0, depth: 2, role: 0, scan: false });
 
-/** public/script.js:500 — the deepest in-chat injection ST will place. */
+/** public/script.js:525 — the deepest in-chat injection ST will place. */
 export const MAX_INJECTION_DEPTH = 10000;
 
 /**
  * Where it goes on chat completion (docs/decisions.md D-0111). There `IN_PROMPT` can only go
- * inside the Main Prompt (public/scripts/openai.js:1265, :1304-1307), so the block goes in
+ * inside the Main Prompt (public/scripts/openai.js:1269, :1308-1311), so the block goes in
  * the chat at a depth past the oldest message instead, which ST puts at the top of Chat
- * History (:867-868).
+ * History (:871-872).
  */
 export const CHAT_BLOCK_PLACEMENT = Object.freeze({
   position: 1,
@@ -746,7 +746,7 @@ function macroToken(macro) {
   return `{{${macro}}}`;
 }
 
-/** Case-insensitive, as ST's macro substitution is (public/script.js:3326). */
+/** Case-insensitive, as ST's macro substitution is (public/script.js:3457). */
 function macroPattern(macro) {
   return new RegExp(macroToken(macro).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
 }

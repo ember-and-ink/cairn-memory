@@ -77,7 +77,7 @@ describe("the prompt budget", () => {
 
 /**
  * Text completion stops adding history once the next message would not fit
- * (public/script.js:4920), so a prompt that dropped messages ends just under the
+ * (public/script.js:5124), so a prompt that dropped messages ends just under the
  * limit. Testing for "at the limit" would never fire.
  */
 describe("a prompt near its limit", () => {

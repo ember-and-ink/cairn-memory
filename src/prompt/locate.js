@@ -9,7 +9,7 @@
  *
  * Pure string search, no tokenizer, no ST. Matching is best-effort by
  * construction: ST trims each value and runs substituteParams over the joined
- * result (public/script.js:3326), so a value carrying macros — `{{outlet::x}}`
+ * result (public/script.js:3457), so a value carrying macros — `{{outlet::x}}`
  * above all — is not in the prompt verbatim. Every result records how it was
  * matched. A probe match is a lead, not a fact, and callers must not round it
  * up to one.
@@ -104,7 +104,7 @@ export function attributeOffset(offset, located) {
 }
 
 function locateOne(prompt, raw, minProbe) {
-  // ST trims each value before joining (public/script.js:3320), so the trimmed
+  // ST trims each value before joining (public/script.js:3451), so the trimmed
   // form is what actually reaches the prompt.
   const text = String(raw ?? "").trim();
   if (!text || !prompt) return { ...UNLOCATED };

@@ -22,7 +22,7 @@ describe("whether qvink is still writing", () => {
   });
 
   it('treats "Macro Only" as silent — the value stays, nothing places it', () => {
-    // extension_prompt_types.NONE (public/script.js:484) matches no collected
+    // extension_prompt_types.NONE (public/script.js:509) matches no collected
     // position, so the value is parked and never placed.
     const prompts = { qvink_memory_short: { value: "[recap]", position: -1 } };
 
@@ -56,7 +56,7 @@ describe("whether qvink is running", () => {
     expect(qvinkRunning(withQvink())).toBe(true);
   });
 
-  it("is not running when uninstalled, or disabled (public/scripts/extensions.js:626)", () => {
+  it("is not running when uninstalled, or disabled (public/scripts/extensions.js:638)", () => {
     const disabled = withQvink();
     disabled.extensionSettings.disabledExtensions.push(QVINK_EXTENSION);
 

@@ -6,7 +6,7 @@
  *
  * What a visit does is memory/canon-edit.js's; the summarizer refuses and writes.
  * `canonEditorHtml`, `readEditorAnswers` and `canonEditText` are pure. `openCanonEditor`
- * is the DOM glue, on ST's own Popup (public/scripts/popup.js:196).
+ * is the DOM glue, on ST's own Popup (public/scripts/popup.js:197).
  */
 import { SLUG } from "../constants.js";
 import { HARD_FACT_CHARS } from "../memory/canon-strategy.js";
@@ -118,7 +118,7 @@ export async function openCanonEditor(getContext, summarizer) {
     wide: true,
     allowVerticalScrolling: true,
     leftAlign: true,
-    // Read before the popup goes, and only on Save (popup.js:775).
+    // Read before the popup goes, and only on Save (popup.js:779).
     onClosing: (closing) => {
       if (closing.result === POPUP_RESULT.AFFIRMATIVE) answers = readEditorAnswers(popup.dlg);
       return true;

@@ -51,7 +51,7 @@ describe("locateInjections", () => {
   });
 
   it("matches on the trimmed value, because ST trims before joining", () => {
-    // public/script.js:3320 — `prompts.map(x => x.value.trim())`.
+    // public/script.js:3451 — `prompts.map(x => x.value.trim())`.
     const [entry] = locateInjections(PROMPT, inventory, {
       qvink_memory_short: `\n\n${MEMORY}\n\n`,
     });
@@ -60,7 +60,7 @@ describe("locateInjections", () => {
 
   it("falls back to the macro-free head when a value carries macros", () => {
     // The P1 case: Cairn parks `{{outlet::x}}` and ST substitutes it later
-    // (public/script.js:3326), so the parked value is not in the prompt.
+    // (public/script.js:3457), so the parked value is not in the prompt.
     const parked = "[Canon]\nThings that are permanently true.\n{{outlet::esin_lore}}";
     const prompt = `${CARD}[Canon]\nThings that are permanently true.\nHer brother is dead.`;
 

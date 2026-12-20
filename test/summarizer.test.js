@@ -365,7 +365,7 @@ describe("opening a chat (D-0088)", () => {
     expect(service.calls).toHaveLength(0);
   });
 
-  it("does not count the greeting ST re-emits when a greeting-only chat opens (public/script.js:7703-7706)", async () => {
+  it("does not count the greeting ST re-emits when a greeting-only chat opens (public/script.js:8075-8078)", async () => {
     const { context, service, summarizer } = opened([]);
     summarizer.start();
 
@@ -380,7 +380,7 @@ describe("opening a chat (D-0088)", () => {
     expect(service.calls).toHaveLength(0);
   });
 
-  it("ignores ST's dry runs and other extensions' quiet generations (public/script.js:4299)", async () => {
+  it("ignores ST's dry runs and other extensions' quiet generations (public/script.js:4481)", async () => {
     const { context, service, summarizer } = opened([]);
     summarizer.start();
 
@@ -447,7 +447,7 @@ describe("what it asks of the memory model (D-0086)", () => {
 
   it("steps down to a lower effort when the endpoint refuses none, and remembers it", async () => {
     // OpenRouter: "Reasoning is mandatory for this endpoint and cannot be disabled." The
-    // browser sees only the status text (src/endpoints/backends/chat-completions.js:2705-2710).
+    // browser sees only the status text (src/endpoints/backends/chat-completions.js:2766-2771).
     const { service, summarizer } = harness({
       responses: [new Error("Bad Request"), summary(10), summary(11), summary(12)],
       context: { profiles: [profile("openrouter"), ROLEPLAY] },
@@ -657,7 +657,7 @@ describe("a reply that arrives after the world moved on", () => {
     await flush();
     const before = [...context.chat];
 
-    // Same id, same content, new objects (public/script.js:7658).
+    // Same id, same content, new objects (public/script.js:7955).
     const reloaded = makeMixedChat({ length: 14, qvinkThrough: 9, cairnThrough: 9 });
     await openChat(context, { chatId: context.chatId, messages: reloaded });
     answer.resolve(summary(10));
@@ -1043,7 +1043,7 @@ describe("what it reports", () => {
     });
   });
 
-  it("keeps its counts when the same chat is reloaded (public/script.js:1710-1717)", async () => {
+  it("keeps its counts when the same chat is reloaded (public/script.js:1772-1779)", async () => {
     const { context, summarizer } = harness({ responses: [summary(10), summary(11), summary(12)] });
     summarizer.start();
     await summarizer.idle();

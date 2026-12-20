@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/ember-and-ink/cairn-memory/actions/workflows/ci.yml"><img src="https://github.com/ember-and-ink/cairn-memory/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/ember-and-ink/cairn-memory/actions/workflows/codeql.yml"><img src="https://github.com/ember-and-ink/cairn-memory/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
-  <img src="https://img.shields.io/badge/SillyTavern-1.19.0%2B-blue" alt="SillyTavern 1.19.0+">
+  <img src="https://img.shields.io/badge/SillyTavern-1.20.0%2B-blue" alt="SillyTavern 1.20.0+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
@@ -54,7 +54,7 @@ inside Cairn never breaks the chat.
 
 **You need:**
 
-- SillyTavern **1.19.0** or newer.
+- SillyTavern **1.20.0** or newer.
 - A **connection profile** for memory work: any capable general-purpose model
   (GLM-4.7 class or better) with reasoning off. It can be your roleplay profile;
   a cheaper separate one costs less, and roleplay finetunes are the one thing to

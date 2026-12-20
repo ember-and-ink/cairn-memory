@@ -153,7 +153,7 @@ function renderTotals(snapshot, summary) {
 
 /**
  * Text completion drops the oldest raw messages once the prompt is full
- * (public/script.js:4920), and the block's fixed cap cannot see it coming
+ * (public/script.js:5124), and the block's fixed cap cannot see it coming
  * (docs/decisions.md D-0038).
  */
 function renderNearLimit(snapshot) {
@@ -213,7 +213,7 @@ function renderInventory(inventory) {
         </details>`;
 }
 
-/** The depth ST cannot place past is the top of the history (public/script.js:500). */
+/** The depth ST cannot place past is the top of the history (public/script.js:525). */
 function renderDepth(entry) {
   if (entry.position !== 1) return "—";
   return entry.depth >= MAX_INJECTION_DEPTH ? "top" : String(entry.depth);

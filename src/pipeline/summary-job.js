@@ -116,7 +116,7 @@ export function createSummaryJob({ getContext, send, save, clock, strategy = per
 
       // Anything can happen in the seconds a request is out (docs/decisions.md D-0037). No
       // chat-id check: opening, reloading or renaming a chat refills the array with new
-      // objects (public/script.js:7658, :10713), so the object test already catches it.
+      // objects (public/script.js:7955, :11201), so the object test already catches it.
       const now = getContext();
       if (!now.chat.includes(message)) return job.discard(index, "no longer in the chat");
       if (hashString(message.mes) !== hash) return job.discard(index, "message edited");

@@ -91,7 +91,7 @@ const field = (name, label, value, cap) => ({
 
 /**
  * The scene popup's inputs: location, weather and one box per place in the cast, filled
- * with the state as it stands. ST draws them as a plain list (public/scripts/popup.js:355-400).
+ * with the state as it stands. ST draws them as a plain list (public/scripts/popup.js:356-401).
  *
  * @param {WorldState} value A valid state.
  * @returns {Array<{id: string, label: string, type: string, rows: number, defaultState: string, cap: number}>}
@@ -159,8 +159,8 @@ export function installEditPopup(getContext, summarizer) {
       const { status, scene } = readScene(context.chat?.[index]);
       if (status !== "valid") return;
 
-      // ST's Popup (public/scripts/popup.js:196) has `rows` but no length cap, so
-      // the cap goes on its textarea (`mainInput`, :157) before it is shown.
+      // ST's Popup (public/scripts/popup.js:197) has `rows` but no length cap, so
+      // the cap goes on its textarea (`mainInput`, :158) before it is shown.
       const { Popup, POPUP_TYPE } = context;
       const popup = new Popup(editPopupHtml(index), POPUP_TYPE.INPUT, scene.text, {
         rows: 8,
@@ -170,7 +170,7 @@ export function installEditPopup(getContext, summarizer) {
       });
       popup.mainInput.maxLength = MAX_SUMMARY_CHARS;
       const text = await popup.show();
-      // An INPUT popup gives the text on Save, and null or false otherwise (:761).
+      // An INPUT popup gives the text on Save, and null or false otherwise (:765).
       if (typeof text !== "string") return;
       const { written, reason } = await summarizer.editSummary(index, text);
       const message = written ? null : editRefusalMessage(index, reason);
@@ -197,7 +197,7 @@ export function installEditPopup(getContext, summarizer) {
         cancelButton: "Cancel",
         allowVerticalScrolling: true,
         customInputs: inputs(current),
-        // The answers are read before this runs, and `false` keeps it open (popup.js:775, :787).
+        // The answers are read before this runs, and `false` keeps it open (popup.js:779, :791).
         onClosing: (closing) => {
           if (closing.result !== POPUP_RESULT.AFFIRMATIVE) return true;
           built = build(current, closing.inputResults);
@@ -208,7 +208,7 @@ export function installEditPopup(getContext, summarizer) {
           return false;
         },
       });
-      // ST's custom inputs take no length cap, so it goes on each one (popup.js:324).
+      // ST's custom inputs take no length cap, so it goes on each one (popup.js:325).
       for (const input of popup.customInputs) {
         const control = popup.dlg.querySelector(`#${input.id}`);
         if (control) control.maxLength = input.cap;

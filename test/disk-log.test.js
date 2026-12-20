@@ -58,7 +58,7 @@ let disk;
 let uploadResponse;
 
 /**
- * ST's two routes: `/user/files/<name>` serves a file or 404s (src/users.js:1218), and
+ * ST's two routes: `/user/files/<name>` serves a file or 404s (src/users.js:1279), and
  * `/api/files/upload` replaces one (src/endpoints/files.js:28).
  */
 function routedFetch(url, init = {}) {
@@ -265,7 +265,7 @@ describe("one log per chat, appended to", () => {
   it("names a chat's file with only the characters ST accepts, and keeps two chats apart", () => {
     const name = logFilename("Esk - 2026-09-01@12h30m45s");
     expect(name).toMatch(/^cairn-Esk_-_2026-09-01_12h30m45s-[0-9a-f]{8}\.jsonl$/);
-    // src/endpoints/assets.js:22's rule.
+    // src/endpoints/assets.js:28's rule.
     expect(name).toMatch(/^[a-zA-Z0-9_\-.]+$/);
     expect(logFilename("Esk @ 1")).not.toBe(logFilename("Esk # 1"));
     expect(logFilename(null)).toBe(LOG_FILENAME);
