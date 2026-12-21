@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOG_FILENAME, createDiskLog, logFilename } from "../src/util/disk-log.js";
+import { timingEntry } from "../src/prompt/turn-clock.js";
 import { createContext } from "./mocks/sillytavern.js";
 
 /** A snapshot of the shape createObserver emits. */
@@ -288,11 +289,45 @@ describe("one log per chat, appended to", () => {
   });
 });
 
+describe("the turn's own fields (D-0114)", () => {
+  it("joins a generation line to its timing line, and says what the lorebook cost", async () => {
+    const turn = {
+      type: "swipe",
+      chatId: "synthetic-chat",
+      startedAt: 1_000,
+      promptAt: 2_500,
+      textAt: 60_000,
+      endedAt: 90_000,
+      stopped: false,
+      message: 4,
+    };
+    const log = createDiskLog({ delayMs: 0 });
+    log.setEnabled(true);
+    const worldInfo = [{ world: "Harbour", uid: 1, comment: "Lighthouse", tokens: 90 }];
+    log.append(snapshot({ turn, worldInfo, worldInfoOverflowed: true }), getContext);
+    log.appendLine(timingEntry(turn), getContext);
+
+    await vi.waitFor(() => expect(uploads()).toHaveLength(1));
+
+    const [generation, timing] = writtenLines().map((line) => JSON.parse(line));
+    expect(generation).toMatchObject({ turn_type: "swipe", world_info_overflowed: true });
+    expect(generation.world_info[0].tokens).toBe(90);
+    expect(timing).toMatchObject({
+      kind: "timing",
+      turn_started: generation.turn_started,
+      build_ms: 1_500,
+      wait_ms: 57_500,
+      write_ms: 30_000,
+      total_ms: 89_000,
+    });
+  });
+});
+
 describe("memory call lines (D-0093)", () => {
   it("writes a call to the file of the chat it was made for, marked as a call", async () => {
     const log = createDiskLog({ delayMs: 0 });
     log.setEnabled(true);
-    log.appendCall(
+    log.appendLine(
       {
         kind: "call",
         job: "summary",
@@ -321,7 +356,7 @@ describe("memory call lines (D-0093)", () => {
     const log = createDiskLog({ delayMs: 0 });
     log.setEnabled(true);
     log.append(snapshot(), getContext);
-    log.appendCall({ kind: "call", job: "index", outcome: "written" }, getContext);
+    log.appendLine({ kind: "call", job: "index", outcome: "written" }, getContext);
 
     await vi.waitFor(() => expect(uploads()).toHaveLength(1));
 

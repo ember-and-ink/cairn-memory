@@ -342,6 +342,12 @@ export function createContext({
       CHARACTER_MESSAGE_RENDERED: "character_message_rendered",
       /** public/scripts/events.js:25; emitted with (type, params, dryRun), public/script.js:4481 */
       GENERATION_STARTED: "generation_started",
+      /** public/scripts/events.js:26-27; Stop emits ENDED, then STOPPED (public/script.js:5853-5856) */
+      GENERATION_STOPPED: "generation_stopped",
+      GENERATION_ENDED: "generation_ended",
+      /** public/scripts/events.js:81-82; the reply so far (public/script.js:4050) */
+      STREAM_TOKEN_RECEIVED: "stream_token_received",
+      STREAM_REASONING_DONE: "stream_reasoning_done",
       CHAT_CHANGED: "chat_id_changed",
       /** public/scripts/events.js:88 */
       CONNECTION_PROFILE_LOADED: "connection_profile_loaded",

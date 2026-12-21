@@ -130,6 +130,8 @@ interface StContext {
     show(): Promise<any>;
     [key: string]: any;
   };
+  SlashCommandParser: { addCommandObject(command: object): void };
+  SlashCommand: { fromProps(props: object): object };
   POPUP_TYPE: Record<string, number>;
   POPUP_RESULT: Record<string, number | null>;
 }
@@ -398,6 +400,21 @@ interface InventoryEntry {
   depth: number;
   role: number;
   chars: number;
+}
+
+/** One turn's times, in epoch milliseconds, null until each happens (prompt/turn-clock.js). */
+interface TurnTiming {
+  /** ST's generation type: normal, swipe, regenerate, continue, impersonate. */
+  type: string;
+  chatId: string | null;
+  startedAt: number;
+  promptAt: number | null;
+  /** The first text of the reply itself, not of its thinking. Null without streaming. */
+  textAt: number | null;
+  endedAt: number | null;
+  stopped: boolean;
+  /** The reply's index; null for an impersonation, or when nothing was written. */
+  message: number | null;
 }
 
 /** An inventory entry found in the flattened prompt (prompt/locate.js `locateInjections`). */

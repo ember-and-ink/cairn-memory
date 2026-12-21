@@ -169,6 +169,19 @@ jq -c 'select(.kind == "call" and .outcome != "written") | [.at, .during, .job, 
   ~/workspaces/SillyTavern/data/default-user/user/files/cairn-<chat>-<id>.jsonl
 ```
 
+Each finished turn also gets a `"kind": "timing"` line (D-0114): `build_ms` (press to
+prompt ready), `wait_ms` (to the first visible text, so prompt reading and thinking
+together), `write_ms` and `total_ms`. Without streaming, `wait_ms` and `write_ms` are null.
+It joins its generation line on `turn_started`. ST's own `time_to_first_token` is no use
+here: it stops at the first stream chunk, which can be empty. A generation line also has
+`turn_type`, `world_info[].tokens`, and `world_info_overflowed`, true when lore matched and
+was left out because the book was full. To see where the time went:
+
+```sh
+jq -r 'select(.kind == "timing") | [.turn_started, .turn_type, .build_ms, .wait_ms, .write_ms] | @tsv' \
+  ~/workspaces/SillyTavern/data/default-user/user/files/cairn-<chat>-<id>.jsonl
+```
+
 ST's endpoint replaces files rather than appending, so the first write of a
 session reads the file back and each write after carries what was already there.
 If the read-back fails, nothing is written that session rather than risk replacing

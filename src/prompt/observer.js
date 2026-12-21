@@ -12,7 +12,7 @@
 import { blockMissing, blockMissingMessage } from "./block-guard.js";
 import { buildInventory, summarizeInventory } from "./inventory.js";
 import { assessOrdering, bookOrder, printOrder } from "./lorebook.js";
-import { attributeOffset, locateInjections } from "./locate.js";
+import { attributeBreak, locateInjections, locateLore } from "./locate.js";
 import { comparePrompts, flattenPrompt } from "../util/prefix.js";
 import { countTokens } from "../util/tokens.js";
 import { alarm, debug, warn } from "../util/log.js";
@@ -34,7 +34,8 @@ const DEFAULT_HISTORY = 20;
  *           memory?: (turn: {promptTokens: number}) =>
  *             Record<string, any>|null|Promise<Record<string, any>|null>,
  *           summaries?: () => (object|null), state?: () => (object|null),
- *           expected?: () => ({blanked: number}|null)}} [options]
+ *           expected?: () => ({blanked: number}|null), turn?: () => (TurnTiming|null),
+ *           loreOverflowed?: () => boolean}} [options]
  *        `holding` reports how many World Info entries the holder is keeping in,
  *        so a logged run says whether the fix was on (docs/decisions.md D-0024).
  *        `trimmed` is the last rebuild's re-evaluation of that set, null between
@@ -47,6 +48,9 @@ const DEFAULT_HISTORY = 20;
  *        `state` is the world state the interceptor placed this turn.
  *        `expected` takes the block this generation parked, once; the guard checks
  *        the finished prompt still carries it (prompt/block-guard.js).
+ *        `turn` takes the turn this prompt belongs to, null when no turn asked for it
+ *        (prompt/turn-clock.js). `loreOverflowed` says whether matching lore was left
+ *        out because the lorebook was full.
  */
 export function createObserver(
   getContext,
@@ -59,6 +63,8 @@ export function createObserver(
     summaries,
     state,
     expected,
+    turn,
+    loreOverflowed,
   } = {},
 ) {
   /**
@@ -72,6 +78,8 @@ export function createObserver(
 
   /** WI fires before the prompt hooks, so entries wait here for the snapshot. */
   let pendingWorldInfo = [];
+  /** Their text, kept apart: it is measured and located, and never goes in a snapshot. */
+  let pendingLore = [];
 
   const snapshots = [];
   let running = false;
@@ -82,6 +90,11 @@ export function createObserver(
     // Taken first, so a failure below cannot leave it for the next prompt, which may be
     // someone else's raw call that was never meant to carry the block.
     const parked = read(expected, "the parked memory block");
+    const timing = read(turn, "the turn's timing");
+    const worldInfo = pendingWorldInfo;
+    const lore = pendingLore;
+    pendingWorldInfo = [];
+    pendingLore = [];
     // Re-read every turn. See the note on getContext above.
     const context = getContext();
 
@@ -100,6 +113,8 @@ export function createObserver(
       alarm(blockMissingMessage(parked?.blanked ?? 0));
     }
     const promptTokens = await countTokens(context, flat);
+    // ST caches a count by its text (public/scripts/tokenizers.js:474), so held lore is counted once.
+    const loreTokens = await Promise.all(lore.map((entry) => countTokens(context, entry.content)));
     const maxContext = Number(context.maxContext) || 0;
     const held = holding?.() ?? null;
 
@@ -111,14 +126,16 @@ export function createObserver(
       maxContext,
       contextPercent: maxContext ? round1((promptTokens / maxContext) * 100) : null,
       stability,
-      divergenceIn: attributeOffset(stability.divergence?.index, inventory),
+      divergenceIn: attributeBreak(stability.divergence?.index, inventory, locateLore(flat, lore)),
+      turn: timing,
       inventory,
       // Null unless this generation's block was parked and is not in the prompt (D-0111).
       blockMissing: missing ? { blanked: parked?.blanked ?? 0 } : null,
       summary: summarizeInventory(inventory),
-      worldInfo: pendingWorldInfo,
+      worldInfo: worldInfo.map((entry, i) => ({ ...entry, tokens: loreTokens[i] ?? 0 })),
+      worldInfoOverflowed: read(loreOverflowed, "whether the lorebook overflowed") ?? false,
       // Held lore prints in arrival order, so a tie in the book cannot move it (D-0112).
-      worldInfoOrdering: assessOrdering(held === null ? pendingWorldInfo : []),
+      worldInfoOrdering: assessOrdering(held === null ? worldInfo : []),
       worldInfoHeld: held,
       worldInfoTrim: read(trimmed, "the World Info trim"),
       memory: await planMemory(promptTokens),
@@ -127,7 +144,6 @@ export function createObserver(
     };
 
     previousPrompts.set(api, flat);
-    pendingWorldInfo = [];
 
     snapshots.push(snapshot);
     if (snapshots.length > limit) snapshots.shift();
@@ -185,7 +201,14 @@ export function createObserver(
    */
   function onWorldInfoActivated(entries) {
     try {
-      pendingWorldInfo = printOrder(entries).map((entry) => ({
+      const printed = printOrder(entries);
+      pendingLore = printed.map((entry) => ({
+        world: entry?.world,
+        uid: entry?.uid,
+        comment: entry?.comment,
+        content: String(entry?.content ?? ""),
+      }));
+      pendingWorldInfo = printed.map((entry) => ({
         world: entry?.world ?? "",
         uid: entry?.uid,
         comment: entry?.comment ?? "",
@@ -200,6 +223,7 @@ export function createObserver(
     } catch (err) {
       warn("Observer failed to record World Info activations.", err);
       pendingWorldInfo = [];
+      pendingLore = [];
     }
   }
 
@@ -237,7 +261,9 @@ export function createObserver(
     /** A new chat is a new baseline; comparing across chats is meaningless. */
     resetBaseline() {
       previousPrompts.clear();
+      snapshots.length = 0;
       pendingWorldInfo = [];
+      pendingLore = [];
       alarmed = false;
     },
 

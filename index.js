@@ -9,6 +9,7 @@ import { createInjector } from "./src/prompt/injector.js";
 import { createLoreCap } from "./src/prompt/lore-cap.js";
 import { createObserver } from "./src/prompt/observer.js";
 import { createStatePlacement } from "./src/prompt/state-placement.js";
+import { createTurnClock, timingEntry } from "./src/prompt/turn-clock.js";
 import { createSummarizer } from "./src/pipeline/summarizer.js";
 import { migrateSettings } from "./src/settings.js";
 import { createChatMarks } from "./src/ui/chat-marks.js";
@@ -18,6 +19,7 @@ import { installResummariseButton } from "./src/ui/resummarise-button.js";
 import { installAdoptControls } from "./src/ui/adopt-panel.js";
 import { installCanonCard } from "./src/ui/canon-card.js";
 import { installEditPopup } from "./src/ui/edit-popup.js";
+import { installTurnPopup } from "./src/ui/turn-popup.js";
 import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
 
 (async function init() {
@@ -74,7 +76,7 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
       // (docs/decisions.md D-0057).
       memory: () => assembler.pendingPass,
       // Every memory call gets its own line, adoptions included (D-0093).
-      onCall: (entry) => diskLog.appendCall(entry, getContext),
+      onCall: (entry) => diskLog.appendLine(entry, getContext),
       onUpdate: () => {
         inspector?.summaries(summarizer.status);
         marks.refresh();
@@ -88,6 +90,11 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
     });
     installResummariseButton(summarizer);
     installEditPopup(getContext, summarizer);
+
+    // Times each turn, which ST's own numbers can't (docs/decisions.md D-0114).
+    const clock = createTurnClock(getContext, {
+      onEnd: (turn) => diskLog.appendLine(timingEntry(turn), getContext),
+    });
 
     const observer = createObserver(getContext, {
       onSnapshot: (snapshot) => {
@@ -103,6 +110,12 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
       summaries: () => summarizer.status,
       state: () => statePlacement.latest,
       expected: () => injector.takeExpected(),
+      turn: () => clock.promptReady(),
+      loreOverflowed: () => injector.loreOverflowed,
+    });
+    installTurnPopup(getContext, {
+      snapshots: () => observer.snapshots,
+      status: () => summarizer.status,
     });
 
     inspector = createInspector(
@@ -110,11 +123,13 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
         onEnabledChange: (enabled) => {
           loreCap.sync(getContext());
           if (enabled) {
+            clock.start();
             observer.start();
             injector.start();
             summarizer.start();
             marks.start();
           } else {
+            clock.stop();
             observer.stop();
             injector.stop();
             summarizer.stop();
@@ -151,6 +166,7 @@ import { error, info, setDebugEnabled, warn } from "./src/util/log.js";
     // Both follow `enabled` alone: observing is free, and holding degrades
     // to ST's own scan rather than to a broken prompt (CLAUDE.md §4.17).
     if (settings.enabled) {
+      clock.start();
       observer.start();
       injector.start();
       summarizer.start();

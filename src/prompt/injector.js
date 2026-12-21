@@ -86,6 +86,8 @@ export function createInjector(
    * @type {{dropped: number, kept: number, tokens: number, budget: number}|null}
    */
   let lastTrim = null;
+  /** Whether this generation's scan matched lore the budget had no room for (D-0114). */
+  let overflowed = false;
   /**
    * What the next finished prompt must carry: set when this generation parked a block
    * and held messages back, and taken once by the observer's guard. Raw and quiet
@@ -116,6 +118,8 @@ export function createInjector(
    * On the last pass, new lore that does not fit beside the held set is turned away.
    */
   async function onWorldInfoScanned(scan) {
+    // ST's own cut comes before ours, and neither says how many it left out.
+    if (scan?.budget?.overflowed) overflowed = true;
     if (!enabled) return;
     try {
       remembered.place(scan?.activated?.entries?.values());
@@ -129,7 +133,9 @@ export function createInjector(
         budget: scan?.budget?.current,
         sizeOf: (text) => countTokens(context, text),
       });
-      if (refused) debug(`World Info: ${refused} new entries did not fit beside the held lore.`);
+      if (!refused) return;
+      overflowed = true;
+      debug(`World Info: ${refused} new entries did not fit beside the held lore.`);
     } catch (err) {
       warn("Failed to fit new World Info beside the held lore; it may run over its budget.", err);
     }
@@ -152,6 +158,7 @@ export function createInjector(
    */
   async function intercept(chat, _contextSize, _abort, type) {
     forced = false;
+    overflowed = false;
     // `running` is checked here and not only at registration: ST resolves the
     // interceptor off globalThis for the life of the page (extensions.js:2055),
     // so switching Cairn off has to be honoured at call time or it keeps
@@ -444,6 +451,11 @@ export function createInjector(
     /** What the last rebuild's trim did, for the observer. Null between rebuilds. */
     get lastTrim() {
       return lastTrim;
+    },
+
+    /** Whether lore that matched was left out for want of room, by ST or by us. */
+    get loreOverflowed() {
+      return overflowed;
     },
 
     get parked() {

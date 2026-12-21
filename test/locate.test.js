@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { attributeOffset, locateInjections } from "../src/prompt/locate.js";
+import {
+  LORE_OWNER,
+  attributeBreak,
+  attributeOffset,
+  locateInjections,
+  locateLore,
+} from "../src/prompt/locate.js";
 
 /**
  * Shapes mirror the real thing: a card at the top, one large memory block below
@@ -158,5 +164,51 @@ describe("attributeOffset", () => {
   it("returns null when there is no divergence to attribute", () => {
     expect(attributeOffset(null, located)).toBeNull();
     expect(attributeOffset(undefined, located)).toBeNull();
+  });
+});
+
+describe("locateLore", () => {
+  const entries = [
+    {
+      world: "Harbour",
+      uid: 1,
+      comment: "Lighthouse",
+      content: "The lighthouse went dark in spring.",
+    },
+    {
+      world: "Harbour",
+      uid: 2,
+      comment: "",
+      content: "The tide tables are kept by the harbourmaster.",
+    },
+    { world: "Harbour", uid: 3, comment: "Aster", content: "Aster" },
+  ];
+  const flat = `System.\n${entries[0].content}\n${entries[1].content}\nCard. Aster waves.`;
+
+  it("names a break inside the lorebook by its entry", () => {
+    const at = flat.indexOf("tide");
+    expect(attributeOffset(at, locateLore(flat, entries))).toMatchObject({
+      key: "lore:Harbour.2",
+      owner: LORE_OWNER,
+      label: 'the lorebook entry "uid 2"',
+      precision: "inside",
+    });
+  });
+
+  it("leaves out an entry too short to tell from the chat", () => {
+    expect(locateLore(flat, entries).map((entry) => entry.key)).not.toContain("lore:Harbour.3");
+  });
+
+  it("names an entry when lore was added or removed right behind it", () => {
+    const at = flat.indexOf("Card.");
+    expect(attributeBreak(at, [], locateLore(flat, entries))).toMatchObject({
+      key: "lore:Harbour.2",
+      precision: "after",
+    });
+  });
+
+  it("does not blame the lorebook for a break further down", () => {
+    const at = flat.indexOf("waves");
+    expect(attributeBreak(at, [], locateLore(flat, entries)).precision).toBe("none");
   });
 });

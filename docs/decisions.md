@@ -8,6 +8,38 @@ what we believed and why it changed.
 
 ---
 
+## D-0114 — "Cairn: last turn" is a read-only popup, and Cairn times the turn itself
+
+**2026-12-21.** Matt asked for a quick way to see why a turn was slow without opening the settings.
+
+**Decided.**
+
+1. **One popup, in the wand menu and on `/cairn`.** What was unusual comes first, then time, tokens,
+   lorebook and memory. It changes nothing and has no setting. Last generation stays as the raw view.
+2. **Cairn keeps its own clock.** ST's `time_to_first_token` stops at the first stream chunk, which
+   can be empty: it read 116–181 ms on all nine turns of a real log, one of which took 167 s. The clock
+   stops at the first chunk with text in it. ST does not mark where prompt reading ends and thinking
+   starts, so those stay one number.
+3. **Slow means slow for this chat**: over 1.25 times the median of at least three earlier turns, and
+   over 5 s. A fixed limit would be wrong for most models.
+4. **A break in the lorebook names the entry**, but only inside it or right behind it. Further down is
+   the card or the chat, and naming the last entry above would send tuning to the wrong place.
+5. **A full lorebook is a note, not a warning.** ST says that it cut something, not how much, and a book
+   bigger than its budget does it every turn.
+6. **Escape closes the popup and nothing else.** ST's own handler also stops the reply being written
+   (`script.js:12818`), and mid-reply is when the popup is most use.
+
+**Checked** in a separate ST 1.20.1 with a scripted streaming backend: normal, slow, stopped and
+impersonated turns, opening it mid-reply, a full lorebook and an edited one, desktop and phone width.
+Not yet seen on a real model.
+
+**Limits.** Turns are kept in memory, so a page reload empties the popup until the next message; the
+log on disk keeps them.
+
+**Reopens if:** ST marks the end of prompt reading, or the popup starts growing settings.
+
+---
+
 ## D-0113 — Held lore is counted first; the minimum SillyTavern is 1.20.0
 
 **2026-12-20.** Extends D-0112, supersedes D-0003. SillyTavern 1.20.0 changed two things the lore

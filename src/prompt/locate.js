@@ -19,6 +19,9 @@ import { round1 } from "../util/values.js";
 /** Below this, a macro-free head is too generic to identify a block. */
 const MIN_PROBE = 24;
 
+/** Who `locateLore`'s entries belong to. */
+export const LORE_OWNER = "lorebook";
+
 const UNLOCATED = Object.freeze({
   offset: null,
   endOffset: null,
@@ -49,6 +52,27 @@ export function locateInjections(flat, inventory, texts = {}, { minProbe = MIN_P
 }
 
 /**
+ * Locate lorebook entries, which ST joins into the prompt without naming them. In the
+ * shape `attributeOffset` reads, so a break inside the lorebook gets the entry's name
+ * instead of "above every injection" (docs/decisions.md D-0114).
+ *
+ * An entry too short to identify is left out: a two-word entry would match the chat.
+ *
+ * @param {string} flat
+ * @param {Array<{world?: string, uid?: number|string, comment?: string, content: string}>} entries
+ */
+export function locateLore(flat, entries, { minProbe = MIN_PROBE } = {}) {
+  return (entries ?? [])
+    .filter((entry) => entry.content.trim().length >= minProbe)
+    .map((entry) => ({
+      key: `lore:${entry.world}.${entry.uid}`,
+      owner: LORE_OWNER,
+      label: `the lorebook entry "${entry.comment || `uid ${entry.uid}`}"`,
+      ...locateOne(String(flat ?? ""), entry.content, minProbe),
+    }));
+}
+
+/**
  * Name the block containing a character offset — the divergence index, usually.
  *
  * `precision` is the honest part of the answer:
@@ -62,7 +86,8 @@ export function locateInjections(flat, inventory, texts = {}, { minProbe = MIN_P
  *              every injection, in the card, persona or story string body.
  *
  * @param {number|undefined} offset
- * @param {LocatedInjection[]} located From locateInjections().
+ * @param {Array<Pick<LocatedInjection, "key"|"owner"|"label"|"offset"|"endOffset"|"match">>} located
+ *        From locateInjections() and locateLore().
  * @returns {{key: string|null, owner: string|null, label: string, offsetInEntry: number|null,
  *            precision: string}|null} null when there is no offset to attribute.
  */
@@ -71,7 +96,7 @@ export function attributeOffset(offset, located) {
 
   const candidates = (located ?? [])
     .filter(
-      /** @returns {entry is LocatedInjection & {offset: number}} */
+      /** @returns {entry is typeof entry & {offset: number}} */
       (entry) => Number.isFinite(entry.offset) && entry.offset <= offset,
     )
     .sort((a, b) => a.offset - b.offset);
@@ -101,6 +126,26 @@ export function attributeOffset(offset, located) {
     offsetInEntry: offset - entry.offset,
     precision,
   };
+}
+
+/** How far past an entry still means "where the next one goes": the separators between them. */
+const LORE_GAP = 8;
+
+/**
+ * `attributeOffset`, with the lorebook's entries as well. An entry is only the answer when
+ * the break is in it or right behind it, where lore was added or removed. Further on is the
+ * card or the chat, and naming the last entry above would point tuning at the wrong place.
+ *
+ * @param {number|undefined} offset
+ * @param {LocatedInjection[]} inventory From locateInjections().
+ * @param {ReturnType<typeof locateLore>} lore From locateLore().
+ */
+export function attributeBreak(offset, inventory, lore) {
+  const found = attributeOffset(offset, [...inventory, ...lore]);
+  if (found?.owner !== LORE_OWNER || found.precision !== "after") return found;
+
+  const end = lore.find((entry) => entry.key === found.key)?.endOffset ?? 0;
+  return Number(offset) - end <= LORE_GAP ? found : attributeOffset(offset, inventory);
 }
 
 function locateOne(prompt, raw, minProbe) {

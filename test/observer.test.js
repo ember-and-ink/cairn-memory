@@ -172,6 +172,7 @@ describe("observer — measurement", () => {
         order: 7,
         queued: false,
         outletName: "",
+        tokens: 0,
       },
     ]);
   });
@@ -591,5 +592,46 @@ describe("observer — the missing-block guard", () => {
     await generate(context, withoutBlock);
     expect(observer.latest.blockMissing).toBeNull();
     expect(toastr.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("observer — the turn and its lorebook (D-0114)", () => {
+  const lore = (content) => ({ world: "Harbour", uid: 1, comment: "Lighthouse", content });
+
+  it("names the lorebook entry a prompt broke in, and keeps its text out of the snapshot", async () => {
+    const context = createContext();
+    const observer = started(context);
+    const tail = "\nThe card and the chat.";
+
+    for (const text of [
+      "The lighthouse is lit every night.",
+      "The lighthouse went dark in spring.",
+    ]) {
+      await context.eventSource.emit(context.eventTypes.WORLD_INFO_ACTIVATED, [lore(text)]);
+      await generate(context, `System.\n${text}${tail}`);
+    }
+
+    expect(observer.latest.divergenceIn).toMatchObject({ owner: "lorebook", precision: "inside" });
+    expect(observer.latest.worldInfo[0].tokens).toBeGreaterThan(0);
+    expect(observer.latest.worldInfo[0]).not.toHaveProperty("content");
+  });
+
+  it("carries the turn and the full lorebook it is given", async () => {
+    const context = createContext();
+    const turn = { type: "normal", startedAt: 1 };
+    const observer = started(context, { turn: () => turn, loreOverflowed: () => true });
+    await generate(context, "a prompt");
+
+    // The live record, because its end is not known yet.
+    expect(observer.latest.turn).toBe(turn);
+    expect(observer.latest.worldInfoOverflowed).toBe(true);
+  });
+
+  it("forgets the last chat's turns", async () => {
+    const context = createContext();
+    const observer = started(context);
+    await generate(context, "a prompt");
+    observer.resetBaseline();
+    expect(observer.latest).toBeNull();
   });
 });

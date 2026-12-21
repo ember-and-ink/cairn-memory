@@ -397,3 +397,121 @@
   opacity: 0.7;
   font-size: 0.85em;
 }
+
+/* The last turn popup (src/ui/turn-popup.js, D-0114). */
+
+.cairn-turn h3 {
+  margin: 0;
+}
+
+.cairn-turn-sub {
+  opacity: 0.7;
+  font-size: 0.9em;
+  margin-bottom: 0.8em;
+}
+
+.cairn-turn-verdict {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin: 0 0 0.5em 0;
+}
+
+.cairn-turn-section {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 0 1em;
+  padding: 0.7em 0;
+  border-top: 1px solid var(--SmartThemeBorderColor);
+}
+
+.cairn-turn-section h4 {
+  margin: 0;
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+
+.cairn-turn-line {
+  display: grid;
+  grid-template-columns: 13em minmax(0, 1fr);
+  gap: 0 1em;
+  padding: 0.1em 0;
+  font-size: 0.95em;
+}
+
+.cairn-turn-line > span:first-child {
+  opacity: 0.85;
+}
+
+/* The track is the room left in the prompt. */
+.cairn-turn-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 0.5em 0;
+  border-radius: 5px;
+  background: var(--black30a, rgba(0, 0, 0, 0.3));
+  overflow: hidden;
+}
+
+.cairn-turn-bar > i {
+  display: block;
+  min-width: 2px;
+}
+
+.cairn-turn-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
+  gap: 0.15em 2em;
+  font-size: 0.9em;
+}
+
+.cairn-turn-legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.cairn-turn-legend li > i {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 2px;
+}
+
+/* One fixed hue per part, in an order that stays apart for colour-blind readers. */
+.cairn-part-card {
+  background: #338ced;
+}
+.cairn-part-lore {
+  background: #e76624;
+}
+.cairn-part-memory {
+  background: #00a888;
+}
+.cairn-part-recent {
+  background: #d28e05;
+}
+.cairn-part-state {
+  background: #e24d8b;
+}
+.cairn-part-others {
+  background: #0aac23;
+}
+.cairn-part-rest {
+  background: #8a8a8a;
+}
+
+@media (max-width: 700px) {
+  .cairn-turn-section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3em;
+  }
+
+  .cairn-turn-line {
+    grid-template-columns: 9em minmax(0, 1fr);
+  }
+}

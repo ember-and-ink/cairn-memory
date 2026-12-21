@@ -129,9 +129,22 @@ describe("a full lorebook (docs/decisions.md D-0113)", () => {
     const { turn, injector } = setup({ book: [harbour, guild, anchor, beacon], budget });
     const first = await turn("the guild runs the harbour");
 
+    expect(injector.loreOverflowed).toBe(false);
     for (let i = 0; i < 3; i++) expect((await turn(all)).block).toBe(first.block);
 
     expect(injector.remembered.size).toBe(2);
+    // Said on the panel, because nothing else shows that lore was kept out (D-0114).
+    expect(injector.loreOverflowed).toBe(true);
+  });
+
+  it("says so when ST made the cut itself, before anything is held", async () => {
+    const { turn, injector } = setup({ book: [harbour, guild, anchor, beacon], budget });
+
+    await turn(all);
+    expect(injector.loreOverflowed).toBe(true);
+    // And not on the next turn, unless it happens again.
+    await turn("nothing here");
+    expect(injector.loreOverflowed).toBe(false);
   });
 
   it("evicts it without the hold, which is what ST 1.20 does to a forced entry", async () => {
