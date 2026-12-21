@@ -551,7 +551,7 @@ export function renderSummaries(status) {
     renderGivenUp(status.givenUp) +
     `
         <details class="${SLUG}-details">
-            <summary>Summaries: ${describeWork(status)}</summary>
+            <summary>Summaries: ${describeSummaries(status)}</summary>
             ${row("This chat", `${fmt(status.written)} written from ${fmt(status.calls)} requests, ${failures}`)}
             ${row("Time", average)}
             ${row("Tokens", `${fmt(status.tokensIn)} in, ${fmt(status.tokensOut)} out <span class="dim">(estimated)</span>`)}
@@ -582,13 +582,13 @@ function renderIndexQueue(status) {
 
   return `
         <details class="${SLUG}-details">
-            <summary>Index: ${describeIndexQueue(status)}</summary>
+            <summary>Index: ${describeIndex(status)}</summary>
             ${row("This chat", `${fmt(status.records)} records from ${fmt(status.calls)} batches, ${failures}${dropped}${missed}`)}
             ${row("Tokens", `${fmt(status.tokensIn)} in, ${fmt(status.tokensOut)} out <span class="dim">(estimated)</span>`)}
         </details>`;
 }
 
-function describeIndexQueue(status) {
+export function describeIndex(status) {
   if (status.inFlight != null) return "reading summaries into records";
   if (status.gate === null) return "not started";
   if (status.gate === "not-writing") return "waiting \u2014 qvink is still writing the block";
@@ -624,14 +624,14 @@ function renderCompaction(status) {
 
   return `
         <details class="${SLUG}-details">
-            <summary>Canon: ${describeCompaction(status)}</summary>
+            <summary>Canon: ${describeCanon(status)}</summary>
             ${row("This chat", `${fmt(status.picked)} facts from ${fmt(status.calls)} picks, ${failures}${refused}`)}
             ${row("Time", average)}
             ${row("Tokens", `${fmt(status.tokensIn)} in, ${fmt(status.tokensOut)} out <span class="dim">(estimated)</span>`)}
         </details>`;
 }
 
-function describeCompaction(status) {
+export function describeCanon(status) {
   if (status.inFlight != null) return "choosing the facts the story rests on";
   if (status.gate === null) return "not started";
   if (status.gate === "off") return "off";
@@ -653,7 +653,7 @@ function describeCompaction(status) {
   return "nothing to choose from yet";
 }
 
-function describeWork(status) {
+export function describeSummaries(status) {
   if (status.inFlight != null) return `writing message #${status.inFlight}`;
   if (status.gate && status.gate !== "ready") return escapeHtml(GATES[status.gate] ?? status.gate);
   if (status.gate === null) return "not started";
@@ -671,7 +671,7 @@ function renderGivenUp(givenUp) {
         or edit the message.</div>`;
 }
 
-function renderDivergence(stability, divergenceIn) {
+export function renderDivergence(stability, divergenceIn) {
   if (!stability.divergence) return "";
 
   return `

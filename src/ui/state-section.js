@@ -25,14 +25,14 @@ export function renderStateSection(status, placement) {
     renderGivenUp(status) +
     `
         <details class="${SLUG}-details">
-            <summary>World state: ${describeWork(status)}</summary>
+            <summary>World state: ${describeState(status)}</summary>
             ${renderPlacement(placement)}
             ${status ? renderCosts(status) : ""}
         </details>`
   );
 }
 
-function describeWork(status) {
+export function describeState(status) {
   if (!status) return "not started";
   if (status.inFlight != null) return `writing through message #${status.inFlight}`;
   if (status.gate === null) return "not started";
@@ -59,7 +59,8 @@ function renderPlacement(placement) {
         ${row("Last change", kinds)}`;
 }
 
-function describeReason(placement) {
+/** Why the prompt carries no state, in a few words. */
+export function describeReason(placement) {
   if (placement.reason === "wtracker-loaded") return `${escapeHtml(placement.tracker)} is loaded`;
   if (placement.reason === "behind-step") {
     return `the newest state, on message #${fmt(placement.index)}, is older than the memory step`;

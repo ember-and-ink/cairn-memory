@@ -11,6 +11,12 @@ about your accumulated memory, not our internals (CLAUDE.md §8.32).
 
 ### Added
 
+- **Cairn: last turn**, a popup in the wand menu and on `/cairn`. It says why the last
+  turn was slow, if it was, then shows its time, its tokens, its lorebook and what Cairn's
+  memory is doing. It only reads: nothing in it changes a setting or calls a model. The
+  log on disk gains the same numbers, and a lorebook entry that breaks the prompt is now
+  named.
+
 - **A warning when the memory block doesn't reach the model.** If Cairn has held messages
   back but its memory block is missing from the finished prompt, an error stays on screen
   until you close it, naming the likely causes: a prompt over the context limit, Chat

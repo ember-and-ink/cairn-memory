@@ -90,8 +90,12 @@ and **Collapse Cairn summaries automatically** starts the summaries folded. In a
 The pencil at the end of a summary lets you fix its wording by hand. The pencils on
 the newest **World state** do the same for the scene and for each character in it.
 
-**Last generation**, at the bottom of the settings panel, shows what Cairn put in
-the prompt and why.
+**Cairn: last turn**, in the wand menu or by typing `/cairn`, shows the turn you just had:
+how long it took, where the tokens went, and what the lorebook and Cairn's memory were
+doing. Anything unusual is said at the top.
+
+**Last generation**, at the bottom of the settings panel, has the full detail of what
+Cairn put in the prompt and why.
 
 ### The settings you might change
 

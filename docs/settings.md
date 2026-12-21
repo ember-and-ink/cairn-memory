@@ -115,3 +115,6 @@ The folded panel under the settings. It shows what was injected and where it cam
 from, how stable the prompt is between turns, the canon currently in the prompt, and
 on the **Writing** line, whether Cairn is writing the memory block or what it is
 waiting for.
+
+For the short version, open **Cairn: last turn** in the wand menu, or type `/cairn`. It
+needs no setting and works with this panel switched off.

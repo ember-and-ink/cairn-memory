@@ -410,10 +410,12 @@ src/
     injector.js           setExtensionPrompt + prompt-ready rewrite + interceptor
     lorebook.js           WI observation, dedup
     observer.js           read-only prompt observation (P0)
+    turn-clock.js         how long each part of a turn took
     …                     handover, rebuild turn, reserves, state placement, lore cap
   ui/
     panel.js              settings
     inspector.js          section 10
+    turn-popup.js         "Cairn: last turn", worded by turn-report.js
     …                     chat marks, message buttons, adopt panel, sections
   util/
     tokens.js, log.js, disk-log.js, …

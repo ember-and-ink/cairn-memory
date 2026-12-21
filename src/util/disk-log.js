@@ -9,8 +9,9 @@
  * session reads the file back (`/user/files/`, src/users.js:1279) and every write
  * after carries what was already there.
  *
- * Two kinds of line (D-0093): one per generation, with no `kind`, and one per memory
- * call, `kind: "call"` — so an adoption, which makes no generation, still leaves a trail.
+ * Three kinds of line: one per generation, with no `kind`; one per memory call,
+ * `kind: "call"` (D-0093), so an adoption, which makes no generation, still leaves a
+ * trail; and one per finished turn, `kind: "timing"` (D-0114).
  *
  * Lands in `data/<user>/user/files/`.
  */
@@ -124,8 +125,8 @@ export function createDiskLog({ delayMs = WRITE_DELAY_MS } = {}) {
       queue(toEntry(snapshot), getContext()?.chatId ?? null, getContext);
     },
 
-    /** Queue a memory call's line for the chat it was made for, which may not be the open one. */
-    appendCall(entry, getContext) {
+    /** Queue a finished line (a memory call, a turn's timing) for its own chat, which may not be the open one. */
+    appendLine(entry, getContext) {
       const { chat_id: chatId = null, ...rest } = entry;
       queue(rest, chatId ?? getContext()?.chatId ?? null, getContext);
     },
@@ -151,6 +152,10 @@ function toEntry(snapshot) {
   return {
     at: snapshot.at,
     api: snapshot.api,
+    // normal, swipe, regenerate, continue or impersonate; null for a prompt no turn asked for.
+    turn_type: snapshot.turn?.type ?? null,
+    // Its `kind: "timing"` line, written once the reply is in, carries the same value.
+    turn_started: snapshot.turn ? new Date(snapshot.turn.startedAt).toISOString() : null,
     prompt_tokens: snapshot.promptTokens,
     prompt_chars: snapshot.promptChars,
     max_context: snapshot.maxContext,
@@ -192,7 +197,10 @@ function toEntry(snapshot) {
       comment: entry.comment,
       order: entry.order ?? null,
       queued: entry.queued ?? false,
+      tokens: entry.tokens ?? null,
     })),
+    // Lore matched and was left out because the lorebook was full (D-0114).
+    world_info_overflowed: snapshot.worldInfoOverflowed ?? null,
     // Entries tied on `order` keep activation order, which changes per turn. 0 while
     // lore is held: the queue decides the order then.
     world_info_tied: snapshot.worldInfoOrdering?.tiedEntries ?? 0,
