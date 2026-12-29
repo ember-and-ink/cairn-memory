@@ -35,7 +35,7 @@ import { pendingScenes, readScenes } from "../memory/scenes.js";
 import { qvinkExcluding, qvinkInjecting } from "../interop/qvink.js";
 import { compactLine } from "../memory/index-record.js";
 import { readCanon, readIndex, readPins } from "../store/chat-store.js";
-import { admitCanon, canonFor, slotsFor } from "../memory/canon.js";
+import { admitCanon, canonFor, resolveSlots } from "../memory/canon.js";
 import { canonCap, createBudget, deriveCap, recoupled, tierSplit } from "../pipeline/budgeter.js";
 import { carriedCanon, pendingPick } from "../pipeline/canon-pick.js";
 import { indexRecords } from "../pipeline/index-reads.js";
@@ -235,7 +235,7 @@ export function createAssembler(
   /**
    * Canon's text for the inspector. Never reaches the log, which carries counts only.
    * @type {{inPrompt: string[], pinned: string[], spilled: string[], waiting: string[],
-   *         slots: number}|null}
+   *         slots: number, auto: boolean, spine: number}|null}
    */
   let canonView = null;
 
@@ -322,7 +322,12 @@ export function createAssembler(
       : 0;
 
     const keepCanon = config.keepCanon !== false;
-    const slots = slotsFor(config.canonSlots);
+    // Every valid record in the chat, read once: the block's compact lines come out
+    // of the same list the pick ranks, which is the whole of decision 10's
+    // contribution to the derive half (D-0075). Auto sizes canon from it too (D-0115).
+    const records = indexRecords(chat, { readIndex });
+    const sizing = resolveSlots(config, records);
+    const slots = sizing.slots;
     // Two folds, because a pick supersedes rather than accumulates (D-0071). The
     // *current* one is the newest batch in the chat and is what a rebuild admits;
     // the *held* one is the newest batch at the mark, so a pick written between
@@ -367,10 +372,6 @@ export function createAssembler(
     // there is nothing to keep in step. `available` is what those lines would actually
     // cost: with none written the whole scene budget stays with full summaries rather
     // than a sixth of it being held for a tail that cannot be filled.
-    // Every valid record in the chat, read once: the block's compact lines come out
-    // of the same list the pick ranks, which is the whole of decision 10's
-    // contribution to the derive half (D-0075).
-    const records = indexRecords(chat, { readIndex });
     const recordAt = new Map(records.map((entry) => [entry.index, entry.record]));
     const compactOf = (scene) => compactLine(recordAt.get(scene.index));
     const lines = covered.map(compactOf).filter((line) => line !== null);
@@ -476,6 +477,7 @@ export function createAssembler(
       slots: keepCanon ? slots : 0,
       pinned: pins.length,
       growth: seeSaw.step,
+      auto: sizing.auto,
     });
     // What the prompt carries, and what a pick has written that waits for a rebuild —
     // the one place a wrong fact can be seen before it has been read for long.
@@ -492,6 +494,8 @@ export function createAssembler(
           // A newer pick than the one in force, which the next step admits.
           waiting: !admittedNow && canonMoved ? allFacts.map((fact) => fact.text) : [],
           slots,
+          auto: sizing.auto,
+          spine: sizing.spine,
         }
       : null;
     pendingPass = {
@@ -578,6 +582,9 @@ export function createAssembler(
       // the check the run reads: it may be true only on a turn where `rebuilt` is,
       // and any other turn where canon's text moves is decision 1 failing.
       canonSlots: slots,
+      // Whether Auto sized it, and from how many major and cast records (D-0115).
+      canonAuto: sizing.auto,
+      canonSpine: sizing.spine,
       canonPicked: currentCanon.picked,
       // The user's pins, which take slots ahead of the pick (D-0110).
       canonPinned: pins.length,

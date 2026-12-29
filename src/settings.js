@@ -63,9 +63,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
    */
   keepCanon: true,
   /**
-   * How many facts that pick fills. A count rather than a token cap: the spine does
-   * not grow with the chat, so a long chat wants the same eight to twelve lines a
-   * short one does, and leftover tokens fall back to summaries (D-0071).
+   * Size canon from the chat's own index (docs/decisions.md D-0115): a few facts early,
+   * growing slowly with the story's major moments. Off uses `canonSlots` as typed.
+   */
+  canonAuto: true,
+  /**
+   * How many facts the pick fills when Auto is off. A count rather than a token cap:
+   * leftover tokens fall back to summaries (D-0071).
    */
   canonSlots: DEFAULT_SLOTS,
   /**

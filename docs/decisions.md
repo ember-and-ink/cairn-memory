@@ -8,6 +8,50 @@ what we believed and why it changed.
 
 ---
 
+## D-0115 — Canon's size is Auto by default: it grows with the story's major moments
+
+**2026-12-29.** Amends D-0071's fixed count. Matt asked for a way to size canon to the story, after a
+dense 46-message chat ran out of room at 15 entries and a 10-message one padded 15 entries with
+near-duplicates.
+
+**The measurement.** 22 of Matt's run logs, counts only.
+
+- **The pick fills whatever it is asked for.** Its prompt allows fewer, and it rarely takes that.
+  Three chats with 6 to 8 index records got 15 facts each, one of them from a single `major` record.
+- **`major` is about half of all records**: median 53%, from 12% to 83%, the same with either memory
+  model. `cast` is 0 to 2 a chat. So the count of the two grows with the chat, about one per two
+  messages, and says "something happened" rather than "this is the spine".
+- **A fact costs about 18 tokens**, so canon's token cap would allow about a hundred.
+
+**Decided.**
+
+1. **Canon entries is Auto or a number.** Auto is on by default; unticked, the typed number is used.
+2. **Auto asks for 2.5 times the square root of the spine**, the chat's `major` and `cast` records,
+   never more than the spine itself and never fewer than 3. That is 3 at 10 messages, 13 at 46, 22
+   at 100, about 32 at 300. The root keeps early canon small, where the pick used to pad it with
+   whatever was there, and a model that labels twice as much `major` gets 1.4 times the facts.
+3. **At most 40 entries, by Auto or by hand.** Canon's token cap stays the safety ceiling; 40 keeps one
+   reply well inside the pick's token limit for a cheap model. The number box is the way to ask for
+   more canon than Auto gives.
+4. **Auto's growth does not make a pick due.** It grows with the index, so `slots-changed` would fire
+   nearly every turn early in a chat, which is D-0105's chain. The next `new-records` pick asks for the
+   new count. A smaller count, from a pin or a branch, is still answered at once. Unpinning a fact under
+   Auto waits for that pick too.
+5. **The Canon card folds its list away by default**, one bullet a fact, under a heading that says
+   how many entries are in the prompt and, under Auto, from how many major moments.
+
+The log gains `memory_canon_auto` and `memory_canon_spine`, so the scale can be checked against real
+chats.
+
+**Rejected: a story-complexity setting** (Simple to Intricate). It asks the user to judge the story in
+advance, and the right count changes as the chat grows. **Rejected: scaling with the major count
+directly**, which gives a 100-message chat 46 facts.
+
+**Reopens if:** canon at 2.5 visibly misses the main arcs of a long chat, or still pads a short one.
+The scale is the one constant to change.
+
+---
+
 ## D-0114 — "Cairn: last turn" is a read-only popup, and Cairn times the turn itself
 
 **2026-12-21.** Matt asked for a quick way to see why a turn was slow without opening the settings.

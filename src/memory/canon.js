@@ -26,17 +26,31 @@
  */
 
 /**
- * How many slots a pick fills by default. Kinds 1 and 2 are necessarily rare
- * (D-0064), so the spine does not grow with the chat: the run's 85 real summaries
- * carry five lines, and a 300-message chat wants eight to twelve, not thirty.
+ * The manual count's default, used when Auto is off (D-0115). Auto is the default way
+ * to size canon; this is only where the number box starts.
  */
 export const DEFAULT_SLOTS = 10;
 
 /**
- * The most slots a pick may be asked for. A ceiling on the *question*, not on the
- * block: `canonCap` still decides what fits, and leftover tokens fall to summaries.
+ * The most slots a pick may be asked for, by Auto or by hand (D-0115). A ceiling on the
+ * *question*, not on the block: `canonCap` still decides what fits, and leftover tokens
+ * fall to summaries. A fact costs about 18 tokens, so the token cap alone would allow
+ * about a hundred; forty keeps one reply well inside `CANON_MAX_TOKENS` for a cheap model.
  */
-export const MAX_SLOTS = 16;
+export const MAX_SLOTS = 40;
+
+/**
+ * Auto's scale (D-0115): slots = K x the square root of the spine records. The memory
+ * model labels about half of all records `major`, so the count grows with the chat; the
+ * square root keeps canon small early and slow-growing late. 2.5 gives 46 messages 13.
+ */
+export const AUTO_SCALE = 2.5;
+
+/** Auto never asks for fewer than this: the same floor as the pick's own record minimum. */
+export const AUTO_FLOOR = 3;
+
+/** The index kinds that count towards Auto: something large happened, or someone came or went. */
+const SPINE_KINDS = new Set(["major", "cast"]);
 
 /** The fewest. One slot is a legitimate setting; zero means canon is off, which is `keepCanon`. */
 export const MIN_SLOTS = 1;
@@ -294,4 +308,43 @@ export function normaliseFact(text) {
 export function slotsFor(setting) {
   const value = Number.isFinite(setting) ? Math.floor(setting) : DEFAULT_SLOTS;
   return Math.min(MAX_SLOTS, Math.max(MIN_SLOTS, value));
+}
+
+/**
+ * How many index records could carry the spine: the `major` and `cast` ones (D-0115).
+ *
+ * @param {Array<{record?: {kind?: string}}>} records Index records, as `indexRecords` returns them.
+ */
+export function spineCount(records) {
+  let count = 0;
+  for (const entry of records ?? []) if (SPINE_KINDS.has(entry?.record?.kind ?? "")) count++;
+  return count;
+}
+
+/**
+ * Auto's slot count for a spine of `spine` records (D-0115): AUTO_SCALE x its square root,
+ * never more than the spine itself, since a pick asked for more facts than the story has
+ * pads with near-duplicates. Never under AUTO_FLOOR, never over MAX_SLOTS.
+ *
+ * @param {number} spine
+ */
+export function autoSlots(spine) {
+  const count = Number.isFinite(spine) ? Math.max(0, Math.floor(spine)) : 0;
+  const scaled = Math.min(count, Math.round(AUTO_SCALE * Math.sqrt(count)));
+  return Math.min(MAX_SLOTS, Math.max(AUTO_FLOOR, scaled));
+}
+
+/**
+ * The slots a pick is asked for in this chat: Auto's, from the chat's own index, unless
+ * the user turned Auto off and typed a number (D-0115).
+ *
+ * @param {{canonAuto?: boolean, canonSlots?: number}} settings
+ * @param {Array<{record?: {kind?: string}}>} records Every valid index record the pick reads.
+ * @returns {{slots: number, auto: boolean, spine: number}}
+ */
+export function resolveSlots(settings, records) {
+  const spine = spineCount(records);
+  if (settings?.canonAuto === false)
+    return { slots: slotsFor(settings.canonSlots), auto: false, spine };
+  return { slots: autoSlots(spine), auto: true, spine };
 }

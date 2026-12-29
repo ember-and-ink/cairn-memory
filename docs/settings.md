@@ -31,10 +31,11 @@ Every setting has a default that works, and the only one you have to set is
 | Setting       | Default | What it does                                                                                                                                                                                                                     |
 | ------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Keep canon    | On      | Picks the few facts the whole story depends on (a death, a promise, a debt) and keeps them at the top of memory. The pick is redone as the story grows, starting from the canon so far, and reaches the prompt at the next step. |
-| Canon entries | 10      | How many canon facts to pick, from 1 to 16.                                                                                                                                                                                      |
+| Canon entries | Auto    | How many canon facts to pick. **Auto** starts with 3 and grows slowly with the story's major moments (13 at about 46 messages, 22 at 100). Untick it to set the number yourself, from 1 to 40.                                   |
 
-The card shows the open chat's canon: what the prompt carries now, with pinned facts
-marked, and a newer pick when one is waiting for the next step. **Rebuild canon** picks
+The card shows the open chat's canon, folded under a line that counts it: what the prompt
+carries now, with pinned facts marked, and a newer pick when one is waiting for the next
+step. Under Auto the line also says how many major moments it was sized from. **Rebuild canon** picks
 it fresh from the whole story in one memory call and puts it in on your next message,
 keeping your pins.
 

@@ -39,7 +39,10 @@ export const MIN_INDEX_RECORDS = 3;
  *   `lost-facts`   a fact's records are gone — edited, resummarised or branched away
  *                  (memory/canon.js) — so the pick in force is missing a slot.
  *   `slots-changed` the slots left to pick changed — the user moved the count, or pinned
- *                  or unpinned a fact (D-0110) — so the question itself changed.
+ *                  or unpinned a fact (D-0110) — so the question itself changed. Under
+ *                  Auto (D-0115) a count that only *grew* is not a reason: it grows with
+ *                  the index, so it would fire a pick nearly every turn early in a chat,
+ *                  which is D-0105's chain again. The next `new-records` pick asks for it.
  *
  * Pins take slots, so what is asked is what they leave. With every slot pinned nothing is
  * asked at all: `all-pinned`.
@@ -50,11 +53,11 @@ export const MIN_INDEX_RECORDS = 3;
  *
  * @param {{records?: IndexedRecord[], canon?: {coveredThrough: number|null,
  *          slots: number|null, dropped: number, picked?: number}|null, slots?: number,
- *          pinned?: number, growth?: number}} [input]
+ *          pinned?: number, growth?: number, auto?: boolean}} [input]
  *        `records` is every valid index record in the chat, oldest first;
  *        `canon` is the fold in force (`canonFor`); `slots` the setting and `pinned` how
  *        many of them the user's pins hold; `growth` the see-saw step, where 0 or less
- *        asks again on any new record.
+ *        asks again on any new record; `auto` whether `slots` is Auto's (D-0115).
  * @returns {CanonPickWork | {due: false, reason: string, records: IndexedRecord[], covers: null,
  *            slots: number}} `reason` is a stable string the log and the inspector record.
  *          `slots` is what a pick is asked for: the setting less the pins.
@@ -65,6 +68,7 @@ export function pendingPick({
   slots = 0,
   pinned = 0,
   growth = 0,
+  auto = false,
 } = {}) {
   const free = freeSlots(slots, pinned);
   /** @param {string} reason */
@@ -82,7 +86,7 @@ export function pendingPick({
 
   /** @type {[number, number]} */
   const covers = [records[0].index, records[records.length - 1].index];
-  const reason = pickReason(canon, covers[1], free, growth);
+  const reason = pickReason(canon, covers[1], free, growth, auto);
   if (reason === "growing" || !reason) return refuse(reason ?? "covered");
 
   return { due: /** @type {const} */ (true), reason, records, covers, slots: free };
@@ -94,13 +98,14 @@ export function pendingPick({
  * at once; new records wait for a step's worth, because a pick every turn chained one bad
  * reply into the next (D-0105).
  */
-function pickReason(canon, newest, slots, growth) {
+function pickReason(canon, newest, slots, growth, auto = false) {
   if (!canon || canon.coveredThrough === null) return "no-canon";
   if (canon.dropped > 0) return "lost-facts";
   // A pick that has not yet made room for a new pin holds more than it may (D-0110).
-  if ((canon.slots !== null && canon.slots !== slots) || (canon.picked ?? 0) > slots) {
-    return "slots-changed";
-  }
+  // Auto's growth waits for new records instead (D-0115); a shrink is still answered at once.
+  const changed = canon.slots !== null && canon.slots !== slots;
+  const grewByAuto = auto && changed && slots > /** @type {number} */ (canon.slots);
+  if ((changed && !grewByAuto) || (canon.picked ?? 0) > slots) return "slots-changed";
   if (newest > canon.coveredThrough) {
     return newest - canon.coveredThrough >= growth ? "new-records" : "growing";
   }

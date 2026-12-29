@@ -9,7 +9,8 @@
  * `canonCardView`, `canonCardHtml` and `rebuildText` are pure. `installCanonCard` is the DOM glue.
  */
 import { SLUG } from "../constants.js";
-import { canonFor, slotsFor } from "../memory/canon.js";
+import { canonFor, resolveSlots } from "../memory/canon.js";
+import { indexRecords } from "../pipeline/index-reads.js";
 import { readCanon, readIndex, readPins } from "../store/chat-store.js";
 import { toast, warn } from "../util/log.js";
 import { openCanonEditor } from "./canon-editor.js";
@@ -33,15 +34,26 @@ const REFUSED = Object.freeze({
  * way: a session's first turn is a rebuild, and so is a forced one (D-0104).
  *
  * @param {{inPrompt: string[], pinned?: string[], spilled: string[], waiting: string[],
- *          slots: number}|null} planned The assembler's `canonView`, or null.
+ *          slots: number, auto?: boolean, spine?: number}|null} planned The assembler's
+ *        `canonView`, or null.
  * @param {{chat?: StMessage[], chatId?: string|null, chatMetadata?: Record<string, any>}} context
- * @param {{keepCanon?: boolean, canonSlots?: number}} settings
+ * @param {{keepCanon?: boolean, canonAuto?: boolean, canonSlots?: number}} settings
  * @param {{forcing?: boolean}} [assembler] `forcing`: the next turn is a forced rebuild.
  * @returns {{kind: 'no-chat'|'off'|'planned'|'unplanned', facts: string[], pinned: string[],
- *            spilled: string[], waiting: string[], slots: number|null}}
+ *            spilled: string[], waiting: string[], slots: number|null, auto: boolean,
+ *            spine: number|null}} `auto` and `spine`: whether Auto sized it, and from how
+ *            many major moments (D-0115).
  */
 export function canonCardView(planned, context, settings = {}, { forcing = false } = {}) {
-  const empty = { facts: [], pinned: [], spilled: [], waiting: [], slots: null };
+  const empty = {
+    facts: [],
+    pinned: [],
+    spilled: [],
+    waiting: [],
+    slots: null,
+    auto: false,
+    spine: null,
+  };
   if (!context?.chatId) return { kind: "no-chat", ...empty };
   if (settings.keepCanon === false) return { kind: "off", ...empty };
   if (planned && !forcing) {
@@ -52,9 +64,14 @@ export function canonCardView(planned, context, settings = {}, { forcing = false
       spilled: [...planned.spilled],
       waiting: [...planned.waiting],
       slots: planned.slots,
+      auto: planned.auto ?? false,
+      spine: planned.spine ?? null,
     };
   }
-  const slots = slotsFor(settings.canonSlots);
+  const { slots, auto, spine } = resolveSlots(
+    settings,
+    indexRecords(context.chat ?? [], { readIndex }),
+  );
   const newest = canonFor(
     context.chat ?? [],
     { readCanon, readIndex },
@@ -66,10 +83,15 @@ export function canonCardView(planned, context, settings = {}, { forcing = false
     facts: newest.facts.map((fact) => fact.text),
     pinned: newest.facts.filter((fact) => fact.pinned).map((fact) => fact.text),
     slots,
+    auto,
+    spine,
   };
 }
 
-/** The card's canon list, as HTML. */
+/**
+ * The card's canon list, as HTML. The lists fold away under a one-line heading, closed by
+ * default, so a long canon does not push the rest of the panel down (D-0115).
+ */
 export function canonCardHtml(view) {
   const pinned = new Set(view.pinned ?? []);
   const pin = `<i class="fa-solid fa-thumbtack ${SLUG}-pin" title="Pinned"></i> `;
@@ -84,24 +106,33 @@ export function canonCardHtml(view) {
   if (!view.facts.length && !view.waiting.length) {
     return hint("No canon yet. It is picked once the story has a few summaries.");
   }
+  const sized = view.auto
+    ? ` Auto, from ${fmt(view.spine)} major ${view.spine === 1 ? "moment" : "moments"}.`
+    : "";
+  const fold = (heading, body) =>
+    `<details class="${SLUG}-details ${SLUG}-canon-fold"><summary>${heading}</summary>${body}</details>`;
   if (view.kind === "unplanned") {
     return (
-      hint(
-        `The newest pick, ${fmt(view.facts.length)} facts. It goes into the prompt on your next message.`,
-      ) + list(view.facts)
+      hint(`The newest pick goes into the prompt on your next message.${sized}`) +
+      fold(`${fmt(view.facts.length)} facts`, list(view.facts))
     );
   }
   const spilled = view.spilled.length
     ? hint("Left out for want of room:") + list(view.spilled)
     : "";
   const waiting = view.waiting.length
-    ? hint("A newer pick, which goes in at the next step:") + list(view.waiting)
+    ? fold(
+        `A newer pick, ${fmt(view.waiting.length)} facts, goes in at the next step`,
+        list(view.waiting),
+      )
     : "";
   const head = view.facts.length
-    ? hint(`In the prompt now: ${fmt(view.facts.length)} of ${fmt(view.slots)} entries.`) +
-      list(view.facts)
-    : hint("None in the prompt yet.");
-  return head + spilled + waiting;
+    ? fold(
+        `In the prompt now: ${fmt(view.facts.length)} of ${fmt(view.slots)} entries.${sized}`,
+        list(view.facts) + spilled,
+      )
+    : hint(`None in the prompt yet.${sized}`);
+  return head + waiting;
 }
 
 /** The status line after a rebuild, in the panel's words. */

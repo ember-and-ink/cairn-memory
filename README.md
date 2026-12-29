@@ -104,7 +104,7 @@ Cairn put in the prompt and why.
 | **Connection profile**                  | Always. It's the one required setting.                                                                        |
 | **Replace old messages with summaries** | Turn off if another memory extension should stay in charge of the prompt. Cairn keeps summarising either way. |
 | **Track the world state**               | Turn off if you track scene state some other way. Cairn already waits while WTracker is loaded.               |
-| **Keep canon** / **Canon entries**      | Turn up the count for a very long story with a lot of threads. Default is 10.                                 |
+| **Keep canon** / **Canon entries**      | Auto sizes canon to the story. Untick it and set a number if you want more canon than Auto gives.             |
 | **Adopt this chat**                     | Once, for a chat you started before installing Cairn.                                                         |
 
 Everything else (budgets, prompts, diagnostics) is in
