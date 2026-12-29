@@ -11,6 +11,11 @@ about your accumulated memory, not our internals (CLAUDE.md §8.32).
 
 ### Added
 
+- **Canon entries: Auto.** Canon now sizes itself to the story: 3 entries early on,
+  growing slowly with the story's major moments, to about 13 at 46 messages and 22 at 100.
+  It is on by default. Untick **Auto** to set the number yourself, now up to 40. A short
+  chat no longer gets fifteen entries padded with near-duplicates.
+
 - **Cairn: last turn**, a popup in the wand menu and on `/cairn`. It says why the last
   turn was slow, if it was, then shows its time, its tokens, its lorebook and what Cairn's
   memory is doing. It only reads: nothing in it changes a setting or calls a model. The
@@ -74,6 +79,10 @@ about your accumulated memory, not our internals (CLAUDE.md §8.32).
   against the yardstick as 0d was.
 
 ### Changed
+
+- **The Canon card folds its list away**, with one bullet per fact, under a line that
+  says how many entries are in the prompt and, under Auto, how many major moments it was
+  sized from.
 
 - **Cairn now needs SillyTavern 1.20.0 or newer.** 1.20 changed how lorebook entries are
   ordered, and Cairn follows the new order. On 1.19, held lore in an outlet prints newest first.

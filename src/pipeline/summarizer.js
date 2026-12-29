@@ -45,7 +45,7 @@ import { createIndexJob } from "./index-job.js";
 import { READ_CHANGED, createStateJob } from "./state-job.js";
 import { createSummaryJob } from "./summary-job.js";
 import { adoptionPlan, createAdoption } from "./adopt.js";
-import { DEFAULT_SLOTS, MIN_SLOTS, freeSlots, slotsFor } from "../memory/canon.js";
+import { MIN_SLOTS, freeSlots, resolveSlots } from "../memory/canon.js";
 import { applyCanonEditor, canonEditor } from "../memory/canon-edit.js";
 import { MIN_INDEX_RECORDS } from "./canon-pick.js";
 import { indexRecords } from "./index-reads.js";
@@ -765,11 +765,12 @@ export function createSummarizer(
       const result = await adoption.run(config, {
         every: preview.every,
         // Pins take slots, so an adoption picks around them as the queue does (D-0110).
-        slots:
+        // Sized per step from the records it reads, so Auto grows as the replay does (D-0115).
+        slots: (records) =>
           config.keepCanon === false
             ? 0
             : freeSlots(
-                config.canonSlots || DEFAULT_SLOTS,
+                resolveSlots(config, records).slots,
                 readPins(getContext().chatMetadata).length,
               ),
         pending: () => (redo ? redoScenes : pendingScenes)(getContext().chat),
@@ -822,10 +823,10 @@ export function createSummarizer(
     const gate = assessCompaction(context, config, { writing: memory?.()?.writing });
     if (!gate.ready) return { ok: false, reason: gate.reason };
     const { chatId } = context;
-    if (indexRecords(context.chat ?? [], { readIndex }).length < MIN_INDEX_RECORDS) {
-      return { ok: false, reason: "too-few" };
-    }
-    const slots = freeSlots(slotsFor(config.canonSlots), readPins(context.chatMetadata).length);
+    const all = indexRecords(context.chat ?? [], { readIndex });
+    if (all.length < MIN_INDEX_RECORDS) return { ok: false, reason: "too-few" };
+    const asked = resolveSlots(config, all).slots;
+    const slots = freeSlots(asked, readPins(context.chatMetadata).length);
     if (slots < MIN_SLOTS) return { ok: false, reason: "all-pinned" };
 
     rebuildingCanon = true;
@@ -877,7 +878,7 @@ export function createSummarizer(
     const model = canonEditor(
       context.chat ?? [],
       readPins(context.chatMetadata),
-      slotsFor(config.canonSlots),
+      resolveSlots(config, indexRecords(context.chat ?? [], { readIndex })).slots,
       { readCanon, readIndex },
     );
     if (!model.rows.length) return refused("empty");

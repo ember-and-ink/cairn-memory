@@ -83,8 +83,9 @@ export function createAdoption({ getContext, summarise, indexer, canon, save, cl
    * reported it, and the adoption carries on with what it has.
    *
    * @param {object} config The settings.
-   * @param {{every: number, slots: number, pending: () => number[], redo?: boolean,
-   *          cancelled: () => boolean, progress: (update: object) => void}} options
+   * @param {{every: number, slots: (records: IndexedRecord[]) => number, pending: () => number[],
+   *          redo?: boolean, cancelled: () => boolean, progress: (update: object) => void}} options
+   *        `slots` sizes each step's pick from the records it reads; 0 skips the pick.
    * @returns {Promise<{imported: number, cleared: number, summarised: number, steps: number,
    *            cancelled: boolean}>}
    */
@@ -130,7 +131,7 @@ export function createAdoption({ getContext, summarise, indexer, canon, save, cl
       progress({ phase: "replay", step: step + 1, of: steps, through });
       await indexThrough(config, through);
       if (stop()) return result;
-      if (slots >= MIN_SLOTS) await pickThrough(config, through, slots);
+      await pickThrough(config, through, slots);
       result.steps++;
     }
     return result;
@@ -144,11 +145,17 @@ export function createAdoption({ getContext, summarise, indexer, canon, save, cl
     }
   }
 
-  /** One pick over the records up to `through`, starting from the canon they last had. */
-  async function pickThrough(config, through, slots) {
+  /**
+   * One pick over the records up to `through`, starting from the canon they last had.
+   * `slotsOf` sizes it from those records, so Auto's count is the one the live queue would
+   * have asked at that point in the story (D-0115).
+   */
+  async function pickThrough(config, through, slotsOf) {
     const { chat } = getContext();
     const records = indexRecords(chat, readers).filter((entry) => entry.index <= through);
     if (records.length < MIN_INDEX_RECORDS) return;
+    const slots = slotsOf(records);
+    if (slots < MIN_SLOTS) return;
     const previous = carriedCanon(canonFor(chat, readers, { through }).facts, records);
     const covers = [records[0].index, records[records.length - 1].index];
     debug(

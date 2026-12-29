@@ -398,6 +398,29 @@
   font-size: 0.85em;
 }
 
+/* The Canon card's facts: folded by default, one bullet each (src/ui/canon-card.js, D-0115). */
+.cairn-canon-fold {
+  margin: 0.3em 0;
+}
+
+.cairn-list.cairn-canon-facts {
+  list-style: disc outside;
+  padding-left: 1.4em;
+}
+
+.cairn-list.cairn-canon-facts li {
+  display: list-item;
+}
+
+/* Auto's checkbox sits beside the number box, at its own size. */
+.cairn-settings .cairn-field .checkbox_label {
+  margin-left: auto;
+}
+
+.cairn-settings .cairn-field .checkbox_label input {
+  width: auto;
+}
+
 /* The last turn popup (src/ui/turn-popup.js, D-0114). */
 
 .cairn-turn h3 {

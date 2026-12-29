@@ -53,6 +53,16 @@ export async function renderSettingsPanel(context, handlers = {}) {
   // The budget, the pick and the examples latch are planned afresh every generation, so
   // these need no handler: a changed slot count makes the next plan's pick due (pipeline/canon-pick.js).
   bind(context, "canonSlots", wholeNumber(), (value) => handlers.onCanonSlotsChange?.(value));
+  // Auto owns the number while it is on, so the box is greyed rather than ignored (D-0115).
+  const syncSlotsBox = (auto) => {
+    const box = /** @type {HTMLInputElement|null} */ (field("canonSlots"));
+    if (box) box.disabled = Boolean(auto);
+  };
+  syncSlotsBox(settings.canonAuto);
+  bind(context, "canonAuto", CHECKBOX, (value) => {
+    syncSlotsBox(value);
+    handlers.onCanonSlotsChange?.(settings.canonSlots);
+  });
   bind(context, "dropExamples", CHECKBOX);
   bind(context, "fictionFrame", CHECKBOX);
   for (const key of ["memoryFraction", "canonFraction", "compactFraction"]) {

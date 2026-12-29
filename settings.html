@@ -109,7 +109,15 @@
 
         <div class="cairn-field cairn-indent">
           <label for="cairn_canonSlots">Canon entries</label>
-          <input id="cairn_canonSlots" type="number" class="text_pole" min="1" max="16" step="1" />
+          <label class="checkbox_label" for="cairn_canonAuto">
+            <input id="cairn_canonAuto" type="checkbox" />
+            <span>Auto</span>
+          </label>
+          <input id="cairn_canonSlots" type="number" class="text_pole" min="1" max="40" step="1" />
+        </div>
+        <div class="cairn-hint cairn-indent">
+          Auto starts small and grows with the story's major moments. Untick it to set the number
+          yourself, up to 40.
         </div>
 
         <div id="cairn_canonView" class="cairn-canon-card"></div>

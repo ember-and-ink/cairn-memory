@@ -10,6 +10,7 @@ import {
   renderBlock,
 } from "../src/prompt/assembler.js";
 import { readScenes } from "../src/memory/scenes.js";
+import { AUTO_FLOOR, autoSlots } from "../src/memory/canon.js";
 import { QVINK_EXTENSION } from "../src/interop/qvink.js";
 import { CAP_FRACTION, createBudget } from "../src/pipeline/budgeter.js";
 import { RAW_WINDOW, STEP, createSeeSaw } from "../src/pipeline/scheduler.js";
@@ -64,7 +65,9 @@ function harness({
   maxPrompt = Math.ceil(cap / CAP_FRACTION),
   reserves = NO_RESERVES,
   settings = makeQvinkSettings(),
-  cairnSettings = null,
+  // Canon at a fixed count unless a test says otherwise: most of these were written
+  // against one, and Auto has its own tests below (D-0115).
+  cairnSettings = { canonAuto: false },
   qvink = true,
 } = {}) {
   const context = createContext({ chat: [], extensions: qvink ? [QVINK_EXTENSION] : [] });
@@ -1810,12 +1813,15 @@ describe("canon as the inspector shows it", () => {
     );
     const { report, text } = await run.write();
 
+    // The defaults: Auto, over an index with no spine records yet, asks for its floor.
     expect(run.assembler.canonView).toEqual({
       inPrompt: ["Her brother is dead.", "Aster owns a boat."],
       pinned: [],
       spilled: [],
       waiting: [],
-      slots: 10,
+      slots: AUTO_FLOOR,
+      auto: true,
+      spine: 0,
     });
     // The report stays counts only: it is what the disk log writes.
     expect(JSON.stringify(report)).not.toContain("Her brother");
@@ -1866,8 +1872,47 @@ describe("pinned canon", () => {
     expect(run.assembler.canonView.pinned).toEqual(["The collar was destroyed."]);
   });
 
+  it("sizes canon by Auto from the chat's spine records, and logs what it read", async () => {
+    const run = harness({ cap: 6_000, cairnSettings: {} });
+    const chat = makeQvinkChat({ length: 60, summarisedThrough: 49 });
+    const spine = [2, 4, 6, 8, 10, 12, 14, 16, 18];
+    for (const index of [...spine, 20, 22]) {
+      const kind = spine.includes(index) ? "major" : "filler";
+      chat[index].extra.cairn = cairnIndexStore(chat[index], readScenes(chat)[index].text, {
+        kind,
+      });
+    }
+    run.context.chat = chat;
+    const report = await run.plan();
+
+    expect(report).toMatchObject({
+      canonSlots: autoSlots(spine.length),
+      canonAuto: true,
+      canonSpine: spine.length,
+    });
+    expect(run.assembler.pendingPass).toMatchObject({ due: true, slots: autoSlots(spine.length) });
+  });
+
+  it("does not make a pick due just because Auto's count grew", async () => {
+    const run = harness({ cap: 6_000, cairnSettings: {} });
+    const chat = makeQvinkChat({ length: 60, summarisedThrough: 49 });
+    for (const index of [2, 4, 6, 8, 10, 12, 14, 16, 18]) {
+      chat[index].extra.cairn = cairnIndexStore(chat[index], readScenes(chat)[index].text, {
+        kind: "major",
+      });
+    }
+    // The pick in force read every record, at the floor Auto asked for back then.
+    chat[19].extra.cairn = cairnCanonStore(["Her brother is dead."], [2, 18], {
+      slots: AUTO_FLOOR,
+    });
+    run.context.chat = chat;
+    await run.plan();
+
+    expect(run.assembler.pendingPass).toMatchObject({ due: false, reason: "covered" });
+  });
+
   it("asks the next pick only for the slots the pins leave", async () => {
-    const run = harness({ cap: 6_000, cairnSettings: { canonSlots: 4 } });
+    const run = harness({ cap: 6_000, cairnSettings: { canonAuto: false, canonSlots: 4 } });
     const chat = makeQvinkChat({ length: 60, summarisedThrough: 49 });
     for (const index of [2, 4, 6]) {
       chat[index].extra.cairn = cairnIndexStore(chat[index], readScenes(chat)[index].text);

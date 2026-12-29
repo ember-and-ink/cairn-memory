@@ -282,6 +282,8 @@ function memoryFields(memory) {
     // The pick: how many facts were asked for, how many the pick in force filled,
     // and whether this turn admitted a new one.
     memory_canon_slots: memory.canonSlots ?? null,
+    memory_canon_auto: memory.canonAuto ?? null,
+    memory_canon_spine: memory.canonSpine ?? null,
     memory_canon_picked: memory.canonPicked ?? null,
     // The user's pins, which take slots ahead of the pick (D-0110).
     memory_canon_pinned: memory.canonPinned ?? null,

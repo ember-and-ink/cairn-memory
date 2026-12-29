@@ -122,6 +122,54 @@ describe("when a canon pick is due", () => {
     ).toMatchObject({ due: true, reason: "slots-changed" });
   });
 
+  /**
+   * D-0115: Auto's count grows with the index, so treating growth as a changed question
+   * would fire a pick nearly every turn early in a chat, which is D-0105's chain again.
+   */
+  it("under Auto, waits for new records when only the count grew", () => {
+    const grew = { canon: canon({ coveredThrough: 19, slots: 6 }), slots: 8, growth: 4 };
+    expect(pendingPick({ records: records(20), ...grew, auto: true })).toMatchObject({
+      due: false,
+      reason: "covered",
+    });
+    expect(pendingPick({ records: records(22), ...grew, auto: true })).toMatchObject({
+      due: false,
+      reason: "growing",
+    });
+    // A step's worth of new records asks, and asks for the grown count.
+    expect(pendingPick({ records: records(24), ...grew, auto: true })).toMatchObject({
+      due: true,
+      reason: "new-records",
+      slots: 8,
+    });
+    // The same growth typed by hand is a changed question, answered at once.
+    expect(pendingPick({ records: records(20), ...grew })).toMatchObject({
+      due: true,
+      reason: "slots-changed",
+    });
+  });
+
+  it("under Auto, still answers a smaller count at once", () => {
+    // A pin takes a slot, or a branch took spine away: the pick in force holds too many.
+    expect(
+      pendingPick({
+        records: records(20),
+        canon: canon({ coveredThrough: 19, slots: 8, picked: 8 }),
+        slots: 8,
+        pinned: 1,
+        auto: true,
+      }),
+    ).toMatchObject({ due: true, reason: "slots-changed", slots: 7 });
+    expect(
+      pendingPick({
+        records: records(20),
+        canon: canon({ coveredThrough: 19, slots: 8 }),
+        slots: 6,
+        auto: true,
+      }),
+    ).toMatchObject({ due: true, reason: "slots-changed" });
+  });
+
   it("treats a short answer as answered, so it is not asked again every turn", () => {
     // Four facts against ten slots is a spine, not work still to do. Without the
     // stored `slots` this would be indistinguishable from an unanswered question.

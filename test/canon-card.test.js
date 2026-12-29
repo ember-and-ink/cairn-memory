@@ -159,7 +159,7 @@ describe("what the card shows", () => {
       canonCardView(PLANNED, context(chat), {}, { forcing: true }),
     ]) {
       expect(view).toMatchObject({ kind: "unplanned", facts: ["The boat is green."] });
-      expect(canonCardHtml(view)).toContain("It goes into the prompt on your next message.");
+      expect(canonCardHtml(view)).toContain("goes into the prompt on your next message.");
     }
   });
 
@@ -169,7 +169,36 @@ describe("what the card shows", () => {
       context([]),
       {},
     );
-    expect(canonCardHtml(view)).toContain("A newer pick, which goes in at the next step:");
+    expect(canonCardHtml(view)).toContain("A newer pick, 2 facts, goes in at the next step");
+  });
+
+  it("folds the list away by default, one bullet a fact, under a heading that counts it", () => {
+    const html = canonCardHtml(canonCardView(PLANNED, context([]), {}));
+    expect(html).toMatch(/^<details class="cairn-details cairn-canon-fold"><summary>/);
+    expect(html).not.toContain("<details open");
+    expect(html).toContain('<ul class="cairn-list cairn-canon-facts">');
+  });
+
+  it("says when Auto sized canon, and from how many major moments", () => {
+    const auto = canonCardView({ ...PLANNED, slots: 13, auto: true, spine: 25 }, context([]), {});
+    expect(canonCardHtml(auto)).toContain(
+      "In the prompt now: 1 of 13 entries. Auto, from 25 major moments.",
+    );
+    const one = canonCardView({ ...PLANNED, slots: 3, auto: true, spine: 1 }, context([]), {});
+    expect(canonCardHtml(one)).toContain("from 1 major moment.");
+    expect(canonCardHtml(canonCardView(PLANNED, context([]), {}))).not.toContain("Auto");
+
+    // Before the first turn the card sizes it itself, from the chat's own index.
+    const chat = makeChat(12);
+    chat[11].extra.cairn = {
+      ...chat[11].extra.cairn,
+      ...cairnCanonStore([{ text: "The boat is green.", from: [2] }], [0, 11], { slots: 3 }),
+    };
+    expect(canonCardView(null, context(chat), {})).toMatchObject({ auto: true, slots: 3 });
+    expect(canonCardView(null, context(chat), { canonAuto: false, canonSlots: 7 })).toMatchObject({
+      auto: false,
+      slots: 7,
+    });
   });
 
   it("escapes the facts, which are the model's words", () => {

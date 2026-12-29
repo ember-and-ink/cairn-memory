@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  AUTO_FLOOR,
   DEFAULT_SLOTS,
   MAX_SLOTS,
   MIN_SLOTS,
   admitCanon,
+  autoSlots,
   canonFor,
   newFacts,
   normaliseFact,
+  resolveSlots,
   slotsFor,
+  spineCount,
 } from "../src/memory/canon.js";
 import { STORE_VERSION } from "../src/store/schema.js";
 import { readCanon, readIndex } from "../src/store/chat-store.js";
@@ -223,6 +227,63 @@ describe("the slot count", () => {
     expect(slotsFor(undefined)).toBe(DEFAULT_SLOTS);
     expect(slotsFor(null)).toBe(DEFAULT_SLOTS);
     expect(slotsFor("ten")).toBe(DEFAULT_SLOTS);
+  });
+});
+
+/**
+ * Auto (D-0115). The spine counts are the ones measured over 22 real run logs: a
+ * 10-message chat with 3 major and cast records, a 46-message one with 25, a
+ * 100-message one with 77.
+ */
+describe("Auto's slot count", () => {
+  const indexed = (...kinds) => kinds.map((kind, index) => ({ index, record: { kind } }));
+
+  it("counts only the major and cast records as spine", () => {
+    expect(spineCount(indexed("major", "filler", "cast", "description", "major"))).toBe(3);
+    expect(spineCount([])).toBe(0);
+    expect(spineCount(undefined)).toBe(0);
+    expect(spineCount([{ index: 0 }, { index: 1, record: {} }])).toBe(0);
+  });
+
+  it("grows with the square root of the spine: small early, slow late", () => {
+    expect(autoSlots(25)).toBe(13);
+    expect(autoSlots(77)).toBe(22);
+    expect(autoSlots(160)).toBe(32);
+    // Each doubling of the spine adds less than the one before.
+    const steps = [10, 20, 40, 80].map(autoSlots);
+    expect(steps[1] - steps[0]).toBeGreaterThan(0);
+    expect(steps[3] - steps[2]).toBeLessThan(steps[1] - steps[0] + steps[2] - steps[1]);
+  });
+
+  it("never asks for more facts than the story has spine, because the pick pads", () => {
+    // A 10-message chat measured at 3 spine records was asked for 15 and filled 15.
+    expect(autoSlots(3)).toBe(3);
+    expect(autoSlots(6)).toBe(6);
+    for (let spine = AUTO_FLOOR; spine <= 200; spine++) {
+      expect(autoSlots(spine)).toBeLessThanOrEqual(spine);
+    }
+  });
+
+  it("holds a floor and a ceiling, and reads a missing or broken count as none", () => {
+    expect(autoSlots(0)).toBe(AUTO_FLOOR);
+    expect(autoSlots(1)).toBe(AUTO_FLOOR);
+    expect(autoSlots(Number.NaN)).toBe(AUTO_FLOOR);
+    expect(autoSlots(-5)).toBe(AUTO_FLOOR);
+    expect(autoSlots(10_000)).toBe(MAX_SLOTS);
+  });
+
+  it("is the default, and the typed number is used only with Auto off", () => {
+    const records = indexed(...Array.from({ length: 25 }, () => "major"), "filler");
+    expect(resolveSlots({}, records)).toEqual({ slots: 13, auto: true, spine: 25 });
+    expect(resolveSlots({ canonAuto: true, canonSlots: 4 }, records).slots).toBe(13);
+    expect(resolveSlots({ canonAuto: false, canonSlots: 4 }, records)).toEqual({
+      slots: 4,
+      auto: false,
+      spine: 25,
+    });
+    // By hand may ask for more than Auto would, up to the ceiling.
+    expect(resolveSlots({ canonAuto: false, canonSlots: 30 }, records).slots).toBe(30);
+    expect(resolveSlots({ canonAuto: false, canonSlots: 99 }, records).slots).toBe(MAX_SLOTS);
   });
 });
 
